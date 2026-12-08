@@ -36,6 +36,7 @@ class UserAdmin(BaseUserAdmin):
 @admin.register(Course)
 class CourseAdmin(admin.ModelAdmin):
     list_display = ('code', 'name', 'school', 'appr')
+    list_editable = ('appr',)
     list_filter = ('appr', 'school')
     search_fields = ('code', 'name')
 

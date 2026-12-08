@@ -30,6 +30,7 @@ services:
       EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
       EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
+      MODERATOR_EMAILS: ${MODERATOR_EMAILS:-}
     volumes:
       - media:/srv/media
     depends_on:

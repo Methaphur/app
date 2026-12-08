@@ -3,7 +3,6 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
-from django.core.mail import mail_admins
 from django.db import models, transaction
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
@@ -16,6 +15,7 @@ gender_choices = [
 ]
 
 program_choices = [
+    ("Int. M.Sc", "Int. M.Sc"),
     ("M.Sc", "M.Sc"),
     ("Ph.D", "Ph.D"),
     ("PostDoc", "PostDoc"),
@@ -137,7 +137,7 @@ class Batch(models.Model):
         return "B" + str(self.name)
 
 class Course(models.Model):
-    op = models.ForeignKey("Profile", on_delete=models.SET_NULL, null=True)  # person who suggested the opening of the course
+    op = models.ForeignKey("Profile", on_delete=models.SET_NULL, null=True, blank=True)  # person who suggested the opening of the course
     code    = models.CharField('Code', max_length=6, unique=True)  # 4-6 digit course code
     name    = models.CharField('Name', max_length=128)  # name of the course (can contain spaces)
     school  = models.ForeignKey(School, on_delete=models.CASCADE)  # school in which the course is offered
@@ -145,14 +145,6 @@ class Course(models.Model):
 
     def __str__(self):
         return (self.code.upper() + ' - ' + self.name)
-
-    def save(self, *args, **kwargs):
-        if not self.appr:
-            mail_admins(
-                subject = 'New Course Needs Approval.',
-                message = f'A new course "{self}" was added by {self.op} on the NISER Archive. It is pending approval.')
-
-        super().save(*args, **kwargs)
 
 class Profile(models.Model):
 

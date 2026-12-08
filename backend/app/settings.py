@@ -146,6 +146,11 @@ else:
 DEFAULT_FROM_EMAIL = (
     os.environ.get('EMAIL_FROM') or os.environ.get('EMAIL_HOST_USER') or 'NISER App <noreply@localhost>'
 )
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+EMAIL_SUBJECT_PREFIX = '[NISER App] '
+
+# Who hears about reports, and about things waiting for approval.
+MANAGERS = [(email, email) for email in env_list('MODERATOR_EMAILS')]
 
 # The Android app runs on its own origin. The website shares ours.
 CORS_ALLOWED_ORIGINS = ['http://localhost']

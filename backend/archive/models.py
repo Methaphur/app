@@ -1,7 +1,6 @@
 from pathlib import Path
 
 from django.conf import settings
-from django.core.mail import mail_admins
 from django.db import models
 from django.utils import timezone
 
@@ -27,6 +26,8 @@ SEMS = [
 
 
 class Itr(models.Model):
+    """A course in one semester: an iteration of it."""
+
     def __str__(self):
         return self.course.code.upper() + ', ' + self.sem_name + ' ' + self.year
 
@@ -38,20 +39,26 @@ class Itr(models.Model):
     def sem_name(self):
         return dict(SEMS)[self.sem]
 
-    op = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    @property
+    def year_known(self):
+        """The archive has many old papers whose year, stored as 0000, nobody knows."""
+        return self.year.startswith('20')
+
+    @property
+    def label(self):
+        return f'{self.sem_name} {self.year}' if self.year_known else 'Year unknown'
+
+    op = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     course = models.ForeignKey(Course, on_delete=models.CASCADE)
     sem = models.CharField('Semester', max_length=2, choices = SEMS, default='FA')
     year = models.CharField('Year', max_length=4)
     inst = models.CharField('Instructor', max_length=512)
     appr = models.BooleanField(default=False)
 
-    def save(self, *args, **kwargs):
-        if self.appr is False:
-            mail_admins(
-                subject = 'New Iteration Needs Approval.',
-                message = 'A new iteration {} {} was added for course {} by {}.  It is pending approval.'.format(self.sem, self.year, self.course, self.op))
-
-        super().save(*args, **kwargs)
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['course', 'year', 'sem'], name='one_itr_per_course_and_semester'),
+        ]
 
 def gen_file_name(instance, filename):
     ext = Path(filename).suffix.lower()
@@ -63,7 +70,8 @@ def gen_file_name(instance, filename):
 class Item(models.Model):
     def __str__(self):
         return self.name
-    op = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    # Deleting a user must never delete what they gave to the archive.
+    op = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     itr = models.ForeignKey(Itr, on_delete=models.CASCADE)
     fl = models.FileField('File', upload_to=gen_file_name)
     name = models.CharField('Name', max_length=64)
@@ -96,13 +104,6 @@ class Report(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     desc = models.TextField("Description", max_length=1000, blank=True)
     time = models.DateTimeField(default=timezone.now)
-
-    def save(self, *args, **kwargs):
-        mail_admins(
-            subject = 'New Report Object.',
-            message = 'Someone needs to check it out.')
-
-        super().save(*args, **kwargs)
 
 class CommentReport(Report):
 
