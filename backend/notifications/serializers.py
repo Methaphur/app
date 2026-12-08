@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from careers.models import CATEGORIES
 from listings.models import ListingType
 from listings.serializers import RupeesField
 
@@ -33,6 +34,9 @@ class PreferencesSerializer(serializers.ModelSerializer):
     levels = LevelsField()
     listing_categories = serializers.SlugRelatedField(slug_field='name', queryset=ListingType.objects.all(), many=True)
     listing_max_price = RupeesField(allow_null=True)
+    opportunity_categories = serializers.ListField(
+        child=serializers.ChoiceField(CATEGORIES), allow_empty=True, max_length=len(CATEGORIES),
+    )
 
     class Meta:
         model = Preferences

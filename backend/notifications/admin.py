@@ -8,7 +8,7 @@ class NotificationAdmin(admin.ModelAdmin):
     list_display = ('title', 'user', 'kind', 'alert', 'read', 'created')
     list_filter = ('kind',)
     list_select_related = ('user',)
-    raw_id_fields = ('user', 'listing', 'item')
+    raw_id_fields = ('user', 'listing', 'item', 'opportunity')
 
     def has_add_permission(self, request):
         return False

@@ -18,6 +18,9 @@ DEFAULT_LEVELS = {
     # Someone posted something.
     'new_listing': OFF,
     'new_lnf': OFF,
+    'new_opportunity': OFF,
+    # About what you've saved in Careers.
+    'deadline': PHONE,
     # About what you're selling.
     'offer': PHONE,
     'bid': PHONE,
@@ -33,6 +36,8 @@ DEFAULT_LEVELS = {
 CHANNELS = {
     'new_listing': 'listings',
     'new_lnf': 'lnf',
+    'new_opportunity': 'careers',
+    'deadline': 'careers',
     'offer': 'selling',
     'bid': 'selling',
     'auction_over': 'selling',
@@ -69,6 +74,10 @@ class Preferences(models.Model):
     )
     lnf_words = models.CharField(max_length=500, blank=True, default='')
 
+    # Which new opportunities. No categories means all of them.
+    opportunity_categories = models.JSONField(default=list, blank=True)
+    opportunity_words = models.CharField(max_length=500, blank=True, default='')
+
     # Which bids by other people.
     rival_bids = models.CharField(
         max_length=8, choices=[(EVERY, 'Every bid'), (OUTBID, 'When outbid')], default=EVERY,
@@ -100,7 +109,7 @@ class Preferences(models.Model):
 class NotificationManager(models.Manager):
     def visible(self):
         """Leaves out those about a post that a moderator has hidden."""
-        return self.exclude(listing__hidden=True).exclude(item__hidden=True)
+        return self.exclude(listing__hidden=True).exclude(item__hidden=True).exclude(opportunity__hidden=True)
 
 
 class Notification(models.Model):
@@ -111,6 +120,7 @@ class Notification(models.Model):
     # What it's about. Deleting that deletes this.
     listing = models.ForeignKey('listings.Listing', on_delete=models.CASCADE, null=True, blank=True)
     item = models.ForeignKey('lnf.Item', on_delete=models.CASCADE, null=True, blank=True)
+    opportunity = models.ForeignKey('careers.Opportunity', on_delete=models.CASCADE, null=True, blank=True)
     # Whether to show it on the phone.
     alert = models.BooleanField()
     read = models.BooleanField(default=False)
@@ -129,7 +139,9 @@ class Notification(models.Model):
         """Where in the app it leads."""
         if self.listing_id:
             return f'/listings/{self.listing_id}'
-        return f'/lnf/{self.item_id}' if self.item_id else '/notifications'
+        if self.item_id:
+            return f'/lnf/{self.item_id}'
+        return f'/careers/{self.opportunity_id}' if self.opportunity_id else '/notifications'
 
 
 class Follow(models.Model):

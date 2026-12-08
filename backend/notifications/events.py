@@ -25,7 +25,7 @@ def rupees(amount):
     return f'₹{tail}'
 
 
-def send(kind, users, title, body, *, listing=None, item=None, wants=lambda preferences: True):
+def send(kind, users, title, body, *, listing=None, item=None, opportunity=None, wants=lambda preferences: True):
     """`users` are ids. Tells those of them who want to know."""
     users = get_user_model().objects.filter(pk__in=users, is_active=True)
     users = users.select_related('preferences').prefetch_related('preferences__listing_categories')
@@ -35,7 +35,8 @@ def send(kind, users, title, body, *, listing=None, item=None, wants=lambda pref
         level = preferences.level(kind)
         if level != OFF and wants(preferences):
             notifications.append(Notification(
-                user=user, kind=kind, title=title[:255], body=body[:500], listing=listing, item=item, alert=level == PHONE,
+                user=user, kind=kind, title=title[:255], body=body[:500],
+                listing=listing, item=item, opportunity=opportunity, alert=level == PHONE,
             ))
     Notification.objects.bulk_create(notifications)
     Notification.objects.filter(created__lt=timezone.now() - KEPT_FOR).delete()
@@ -105,6 +106,59 @@ def new_item(item):
     send(
         'new_lnf', wanting('new_lnf', item.op.user_id),
         f'{item.kind}: {item.category}', f'{item.location}. {item.desc}', item=item, wants=wants,
+    )
+
+
+def new_opportunity(opportunity):
+    def wants(preferences):
+        categories = preferences.opportunity_categories
+        return (
+            (not categories or opportunity.category in categories)
+            and has_any(
+                preferences.opportunity_words, opportunity.category, opportunity.title, opportunity.organisation, opportunity.description,
+            )
+        )
+
+    deadline = f' {day_of(opportunity)}.' if opportunity.deadline else ''
+    send(
+        'new_opportunity', wanting('new_opportunity', opportunity.op.user_id),
+        f'{opportunity.category}: {opportunity.title}', f'{opportunity.organisation}.{deadline}',
+        opportunity=opportunity, wants=wants,
+    )
+
+
+# --- Saved opportunities ---
+
+def day_of(opportunity):
+    """Such as "Deadline: 5 Jan 2027"."""
+    name = 'Date' if opportunity.category == 'Talk or event' else 'Deadline'
+    return f'{name}: {opportunity.deadline:%-d %b %Y}'
+
+
+def savers(opportunity):
+    return opportunity.saves.values_list('user', flat=True)
+
+
+def deadline_near(opportunity, days):
+    when = {0: 'Today', 1: 'Tomorrow'}.get(days, f'In {days} days')
+    send(
+        'deadline', savers(opportunity), f'{when}: {opportunity.title}',
+        f'{opportunity.organisation}. {day_of(opportunity)}.', opportunity=opportunity,
+    )
+
+
+def deadline_changed(opportunity):
+    """Not to whoever changed it."""
+    send(
+        'deadline', savers(opportunity).exclude(user=opportunity.op.user_id), f'New date: {opportunity.title}',
+        f'{day_of(opportunity)}.' if opportunity.deadline else 'It no longer has a deadline.', opportunity=opportunity,
+    )
+
+
+def opportunity_closed(opportunity):
+    send(
+        'deadline', savers(opportunity).exclude(user=opportunity.op.user_id), f'Closed: {opportunity.title}',
+        "It's over, or no longer taking applications.", opportunity=opportunity,
     )
 
 

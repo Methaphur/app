@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.db import transaction
 from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone
 from rest_framework import serializers
@@ -8,7 +9,9 @@ from rest_framework.response import Response
 
 from app.posts import PostDetail, PostList, PostView
 from app.throttling import ContributionThrottle
+from notifications import events
 
+from . import reminders
 from .models import Opportunity, Saved
 from .serializers import OpportunitySerializer
 
@@ -26,10 +29,21 @@ class OpportunityView(PostView):
         return super().get_queryset().annotate(saved=Exists(saved))
 
 
+def schedule(opportunity):
+    opportunity.remind_on = reminders.next_reminder(opportunity.deadline, timezone.localdate())
+    opportunity.save(update_fields=['remind_on'])
+
+
 class OpportunityList(OpportunityView, PostList):
     finished = 'closed'
     filters = {'category': 'category'}
     search_fields = ['category', 'title', 'organisation', 'description']
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        super().perform_create(serializer)
+        schedule(serializer.instance)
+        events.new_opportunity(serializer.instance)
 
     def still_listed(self, posts):
         # People can always find what they saved.
@@ -50,7 +64,18 @@ class OpportunityList(OpportunityView, PostList):
 
 
 class OpportunityDetail(OpportunityView, PostDetail):
-    pass
+    @transaction.atomic
+    def perform_update(self, serializer):
+        opportunity = serializer.instance
+        old_deadline, was_closed = opportunity.deadline, opportunity.closed
+        super().perform_update(serializer)
+        if opportunity.deadline != old_deadline:
+            schedule(opportunity)
+        # Nobody needs both.
+        if opportunity.closed and not was_closed:
+            events.opportunity_closed(opportunity)
+        elif opportunity.deadline != old_deadline and not opportunity.closed:
+            events.deadline_changed(opportunity)
 
 
 class SaveThrottle(ContributionThrottle):

@@ -352,7 +352,8 @@ class ApiTests(NotificationTestCase):
     def test_preferences(self):
         self.assertEqual(self.ok('get', 'notifications/preferences/', user=self.third), {
             'levels': DEFAULT_LEVELS, 'listing_categories': [], 'listing_selling': 'any', 'listing_max_price': None,
-            'listing_words': '', 'lnf_kind': 'any', 'lnf_words': '', 'rival_bids': 'every', 'quiet_from': None, 'quiet_to': None,
+            'listing_words': '', 'lnf_kind': 'any', 'lnf_words': '', 'opportunity_categories': [], 'opportunity_words': '',
+            'rival_bids': 'every', 'quiet_from': None, 'quiet_to': None,
         })
         self.prefer(self.third, {'bid': 'off'}, listing_max_price=500)
         self.prefer(self.third, {'offer': 'app'}, quiet_from='23:00', quiet_to='07:00')
@@ -367,6 +368,8 @@ class ApiTests(NotificationTestCase):
             {'levels': {'bid': 'loud'}}, {'levels': {'nonsense': 'app'}}, {'levels': ['bid']}, {'levels': {'bid': []}},
             {'listing_categories': ['Elephants']}, {'listing_selling': 'x'}, {'lnf_kind': 'x'}, {'rival_bids': 'x'},
             {'quiet_from': '23:00'}, {'quiet_from': 'late', 'quiet_to': '07:00'}, {'listing_words': 'x' * 501},
+            {'opportunity_categories': ['Holiday']}, {'opportunity_categories': 'PhD'}, {'opportunity_categories': None},
+            {'opportunity_words': 'x' * 501},
         ):
             with self.subTest(change):
                 self.assertEqual(self.request('patch', 'notifications/preferences/', change, self.third).status_code, 400)

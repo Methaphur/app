@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from app.throttling import ContributionThrottle
+from careers import reminders
 from listings import auctions
 from listings.models import Listing
 
@@ -25,6 +26,12 @@ MAX_ALERTS = 20
 # from their numbers. Phones only ask for higher numbers than they've seen, so
 # leave them until that's settled.
 SETTLE_TIME = timedelta(seconds=5)
+
+
+def catch_up():
+    """Does what's due, as nothing runs in the background. Call it before looking for notifications."""
+    auctions.settle()
+    reminders.send_due()
 
 
 class NotificationThrottle(ContributionThrottle):
@@ -44,13 +51,13 @@ class NotificationList(Yours, generics.ListAPIView):
     serializer_class = NotificationSerializer
 
     def get(self, request):
-        auctions.settle()
+        catch_up()
         return super().get(request)
 
 
 class Unread(Yours):
     def get(self, request):
-        auctions.settle()
+        catch_up()
         return Response({'count': self.get_queryset().filter(read=False).count()})
 
 
@@ -143,7 +150,7 @@ class Alerts(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        auctions.settle()
+        catch_up()
         preferences = Preferences.objects.filter(user=request.user).first()
         if preferences and preferences.is_quiet():
             return Response([])

@@ -20,6 +20,8 @@ class Opportunity(Post):
     deadline = models.DateField(null=True, blank=True, db_index=True)
     photo = models.ImageField(upload_to='careers/pics', blank=True)
     closed = models.BooleanField(default=False)
+    # When to next remind everyone who saved it.
+    remind_on = models.DateField(null=True, blank=True, db_index=True, editable=False)
 
     class Meta(Post.Meta):
         verbose_name_plural = 'opportunities'
