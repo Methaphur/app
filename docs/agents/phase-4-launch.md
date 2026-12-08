@@ -10,7 +10,7 @@ Every step here touches a live service. Confirm each one with the user.
 - [ ] Nightly backups of the database and media, kept on another machine. **Test a restore.**
 - [ ] Create admin accounts and agree who moderates.
 - [ ] Sign the APK and offer it for download from the site. The signing key must be backed up and never committed: without it, installed apps can't be updated.
-- [ ] **Switch over:** make the old archive read-only, run the final import, redirect `/arc/` URLs to this app.
+- [ ] **Switch over:** make the old archive read-only, take a fresh dump, run the final import ([how](phase-2-archive.md)), redirect `/arc/` URLs to this app.
 - [ ] Keep the old archive intact for a semester as the rollback.
 
 ## Needed from the user

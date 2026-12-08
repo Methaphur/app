@@ -6,7 +6,7 @@ Read this first, then the file for the current phase. Tick tasks off as they are
 |---|---|---|
 | [0](phase-0-foundations.md) | Safe settings, migrations, user model, Docker, CI | Done |
 | [1](phase-1-login-mess-apk.md) | Login, app shell, mess menu, first APK | Built; needs a phone test |
-| [2](phase-2-archive.md) | Archive and migration of the live one | Needs the user's go-ahead |
+| [2](phase-2-archive.md) | Archive and migration of the live one | Built, and rehearsed on real data; the final import is in phase 4 |
 | [3](phase-3-lnf-listings.md) | Lost & Found, Listings | Not started |
 | [4](phase-4-launch.md) | Deployment and switch-over | Not started |
 
