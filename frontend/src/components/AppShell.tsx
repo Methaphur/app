@@ -13,6 +13,7 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useEffect, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom';
@@ -61,9 +62,12 @@ export default function AppShell() {
           bgcolor: 'background.paper',
         }}
       >
-        <Typography component="div" sx={{ fontWeight: 800, fontSize: '1.125rem', px: 2, py: 1.5, color: 'primary.main' }}>
-          NISER App
-        </Typography>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', px: 2, py: 1.5 }}>
+          <img src="/logo.svg" alt="" width={36} height={36} />
+          <Typography component="div" sx={{ fontWeight: 800, fontSize: '1.125rem', color: 'primary.main' }}>
+            NISER App
+          </Typography>
+        </Stack>
         <List>
           {SECTIONS.map(({ path, label, icon }) => (
             <ListItemButton

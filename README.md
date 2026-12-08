@@ -1,3 +1,5 @@
+<img src="frontend/public/logo.svg" alt="" width="96">
+
 # NISER App
 
 An app for students at the National Institute of Science Education and Research (NISER), for the browser and Android:

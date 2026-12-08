@@ -37,3 +37,4 @@ Everything above is built, and tested in a browser against Docker. These need th
 - Signing up and resetting store nothing until the code is confirmed; `backend/app/auth.py` explains why.
 - Rate limits live in the cache, which is in Postgres so that all gunicorn workers share it.
 - New pages go in `frontend/src/pages/`. Requests go through `frontend/src/api/client.ts`.
+- **The logo** is the Meditation Centre on its hill: `frontend/public/logo.svg`. Android has copies in `ic_launcher_foreground.xml` and the `splash.png` files, and an outline in `ic_launcher_monochrome.xml` and `ic_alert.xml`. `apple-touch-icon.png` must not have rounded corners, as iPhones round them.
