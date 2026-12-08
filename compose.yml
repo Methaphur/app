@@ -1,0 +1,68 @@
+# Copy .env.example to .env first, then: docker compose up --build -d
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: niser
+      POSTGRES_USER: niser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U niser -d niser
+      interval: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: backend
+    restart: unless-stopped
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set it in .env}
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,${APP_HOSTS:-}
+      DATABASE_URL: postgres://niser:${POSTGRES_PASSWORD}@db:5432/niser
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_PORT: ${EMAIL_PORT:-465}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+    volumes:
+      - media:/srv/media
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: python -c "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/api/health/')"
+      interval: 10s
+      retries: 6
+      start_period: 30s
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: web
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:80"
+    volumes:
+      - type: volume
+        source: media
+        target: /srv/media
+        read_only: true
+        volume:
+          # Only Django's image may set the owner of the uploads folder.
+          nocopy: true
+    depends_on:
+      backend:
+        condition: service_healthy
+        restart: true
+
+# Student data lives here. "docker compose down -v" deletes it for good.
+volumes:
+  db:
+  media:
