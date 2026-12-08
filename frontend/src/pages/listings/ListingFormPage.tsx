@@ -8,6 +8,7 @@ import BackLink from '../../components/BackLink';
 import { Field } from '../../components/Fields';
 import Form from '../../components/Form';
 import LoadError from '../../components/LoadError';
+import ContactFields from '../../components/posts/ContactFields';
 import PhotoField from '../../components/posts/PhotoField';
 import { usePostForm } from '../../components/posts/usePostForm';
 import { useListingChoices } from './useListingChoices';
@@ -25,6 +26,8 @@ export default function ListingFormPage({ post }: { post?: Listing }) {
       condition: post?.condition ?? '',
       location: post?.location ?? '',
       description: post?.description ?? '',
+      phone: post?.contact?.phone ?? '',
+      other_contact: post?.contact?.other ?? '',
     },
   });
 
@@ -62,9 +65,7 @@ export default function ListingFormPage({ post }: { post?: Listing }) {
             slotProps={{ htmlInput: { maxLength: 2000 } }}
             {...field('description')}
           />
-          <Typography variant="body2" color="text.secondary">
-            Anyone using the app will see your name and email, even without logging in.
-          </Typography>
+          <ContactFields phone={field('phone')} other={field('other_contact')} />
         </Form>
       )}
     </Stack>

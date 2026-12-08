@@ -1,5 +1,13 @@
 import { api } from './client';
 
+export interface Contact {
+  name: string;
+  email: string;
+  /** Empty unless they chose to add it, like the next. */
+  phone: string;
+  other: string;
+}
+
 /** What Lost & Found items and listings have in common. */
 export interface Post {
   id: number;
@@ -10,7 +18,7 @@ export interface Post {
   hidden: boolean;
   mine: boolean;
   /** Who posted it. Missing from lists. */
-  contact: { name: string; email: string } | null;
+  contact: Contact | null;
   description: string;
 }
 

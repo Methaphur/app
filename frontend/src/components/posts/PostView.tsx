@@ -2,10 +2,11 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Fragment, type ReactNode } from 'react';
 import { serverUrl } from '../../api/client';
-import type { Post, Section } from '../../api/posts';
+import type { Contact, Post, Section } from '../../api/posts';
 import OwnerActions from './OwnerActions';
 
 interface Props {
@@ -49,21 +50,24 @@ export default function PostView({ section, post, title, subject, facts, contact
         ))}
       </Box>
       <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{post.description}</Typography>
-      {post.mine
-        ? <OwnerActions section={section} id={post.id} finished={finished} finishedField={finishedField} />
-        : post.contact && <Contact title={contactTitle} subject={subject} contact={post.contact} />}
+      {post.contact && (
+        <ContactCard title={post.mine ? 'How people can reach you' : contactTitle} subject={subject} contact={post.contact} />
+      )}
+      {post.mine && <OwnerActions section={section} id={post.id} finished={finished} finishedField={finishedField} />}
     </>
   );
 }
 
-function Contact({ title, subject, contact }: { title: string; subject: string; contact: NonNullable<Post['contact']> }) {
+function ContactCard({ title, subject, contact }: { title: string; subject: string; contact: Contact }) {
   return (
-    <Paper variant="outlined" component="section" sx={{ p: 2 }}>
+    <Paper variant="outlined" component="section" sx={{ p: 2, overflowWrap: 'anywhere' }}>
       <Typography variant="h2" gutterBottom>{title}</Typography>
-      <Typography sx={{ overflowWrap: 'anywhere' }}>{contact.name}</Typography>
-      <Link href={`mailto:${contact.email}?subject=${encodeURIComponent(subject)}`} sx={{ overflowWrap: 'anywhere' }}>
-        {contact.email}
-      </Link>
+      <Stack spacing={0.5} sx={{ alignItems: 'start' }}>
+        <Typography>{contact.name}</Typography>
+        <Link href={`mailto:${contact.email}?subject=${encodeURIComponent(subject)}`}>{contact.email}</Link>
+        {contact.phone && <Link href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}>{contact.phone}</Link>}
+        {contact.other && <Typography>{contact.other}</Typography>}
+      </Stack>
     </Paper>
   );
 }

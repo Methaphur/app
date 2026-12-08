@@ -14,7 +14,7 @@ Both share `backend/app/posts.py`, `backend/app/photos.py` and `frontend/src/com
 
 ## How it works
 
-- **Everyone sees the poster's name and email, even logged out.** The user decided this, so that people needn't log in to get their things back. They're on the page of a single post, not in lists.
+- **Everyone sees the poster's name and email, even logged out.** The user decided this, so that people needn't log in to get their things back. They're on the page of a single post, not in lists. People can add a phone number or anything else to each post.
 - Claimed and sold posts leave the list. Their owner finds them under "Yours".
 - A hidden post is seen only by its owner, who is told a moderator hid it and can't undo it. Its photo still opens for anyone who kept the address; deleting the post deletes the photo.
 - Deleting a user deletes their posts, since nobody could be contacted about them.

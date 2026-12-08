@@ -28,9 +28,15 @@ class PostSerializer(serializers.ModelSerializer):
     photo = PhotoField()
     mine = serializers.SerializerMethodField()
     contact = serializers.SerializerMethodField()
+    # Only read as part of `contact`, which keeps them out of lists.
+    phone = serializers.RegexField(
+        r'^\+?[0-9][0-9 ()-]{5,18}$', required=False, allow_blank=True, write_only=True,
+        error_messages={'invalid': "That doesn't look like a phone number."},
+    )
+    other_contact = serializers.CharField(max_length=200, required=False, allow_blank=True, write_only=True)
 
     class Meta:
-        fields = ['id', 'photo', 'created', 'hidden', 'mine', 'contact']
+        fields = ['id', 'photo', 'created', 'hidden', 'mine', 'contact', 'phone', 'other_contact']
         read_only_fields = ['created', 'hidden']
 
     def get_mine(self, post):
@@ -40,7 +46,12 @@ class PostSerializer(serializers.ModelSerializer):
         """Left out of lists, so that nobody can collect everyone's addresses at once."""
         if isinstance(self.parent, serializers.ListSerializer):
             return None
-        return {'name': post.op.user.name, 'email': post.op.user.email}
+        return {
+            'name': post.op.user.name,
+            'email': post.op.user.email,
+            'phone': post.phone,
+            'other': post.other_contact,
+        }
 
     def update(self, post, data):
         # The storage, not the field's file, which is about to change.

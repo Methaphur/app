@@ -174,6 +174,9 @@ class Post(models.Model):
     """Something a student puts up for others to see, with a photo."""
 
     op = models.ForeignKey(Profile, on_delete=models.CASCADE, verbose_name='Owner')
+    # Besides their email. Everyone can see these.
+    phone = models.CharField(max_length=20, blank=True, default='')
+    other_contact = models.CharField(max_length=200, blank=True, default='')
     hidden = models.BooleanField(default=False, help_text='Hides it from everyone but its owner.')
     created = models.DateTimeField(default=timezone.now)
 

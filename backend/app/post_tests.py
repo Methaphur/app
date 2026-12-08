@@ -105,16 +105,46 @@ class PostTests:
         for user in (None, self.other, self.owner):
             with self.subTest(user=user):
                 post = self.request('get', f'{pk}/', user=user).json()
-                self.assertEqual(post['contact'], {'name': 'Olive Owner', 'email': 'owner@niser.ac.in'})
+                self.assertEqual(post['contact'], {
+                    'name': 'Olive Owner', 'email': 'owner@niser.ac.in', 'phone': '', 'other': '',
+                })
+
+    def test_owner_can_add_other_ways_to_reach_them(self):
+        pk = self.make(phone='+91 98765 43210', other_contact='Room 101, or @olive on Telegram')
+        contact = self.request('get', f'{pk}/').json()['contact']
+        self.assertEqual((contact['phone'], contact['other']), ('+91 98765 43210', 'Room 101, or @olive on Telegram'))
+
+        self.request('patch', f'{pk}/', {'phone': '', 'other_contact': 'Room 102'}, self.owner)
+        contact = self.request('get', f'{pk}/').json()['contact']
+        self.assertEqual((contact['phone'], contact['other']), ('', 'Room 102'))
+
+        # Editing something else leaves them alone, and a form can clear them too.
+        self.request('patch', f'{pk}/', {self.text_field: 'New words'}, self.owner)
+        self.assertEqual(self.request('get', f'{pk}/').json()['contact']['other'], 'Room 102')
+        self.request('patch', f'{pk}/', {'other_contact': '', 'photo': self.photo()}, self.owner, files=True)
+        self.assertEqual(self.request('get', f'{pk}/').json()['contact']['other'], '')
+
+    def test_phone_numbers_are_checked(self):
+        for phone in ('9876543210', '+919876543210', '0674-249 4000'):
+            with self.subTest(phone):
+                self.assertEqual(self.post(phone=phone).status_code, 201)
+        for phone in ('call me', '123', '9' * 21, '98765<b>43210', '9876543210;ext=1'):
+            with self.subTest(phone):
+                self.assertIn('phone', self.post(phone=phone).json())
+        self.assertIn('other_contact', self.post(other_contact='x' * 201).json())
+
+    def test_searching_for_a_phone_number_finds_nothing(self):
+        self.make(phone='9876543210', other_contact='Room 101')
+        self.assertEqual(self.listed('q=9876543210'), [])
 
     def test_lists_never_have_contact_details(self):
-        self.make()
+        self.make(phone='9876543210', other_contact='Secret hideout')
         for user in (None, self.owner):
             for query in ('', '?q=a', '?mine=1'):
                 with self.subTest(query, user=user):
                     response = self.request('get', query, user=user)
                     self.assertEqual(response.status_code, 200)
-                    for detail in (b'owner@', b'Olive', b'niser.ac.in'):
+                    for detail in (b'owner@', b'Olive', b'niser.ac.in', b'98765', b'hideout'):
                         self.assertNotIn(detail, response.content)
 
     # --- Changing and deleting ---
