@@ -5,78 +5,64 @@ This is a basic utility app designed for students at the National Institute of S
 - **Lost and Found**: Report and search for lost items.
 - **Archive**: Store notes and question papers of courses.
 - **Listings**: Create and browse buy/sell ads.
+- **Mess Menu**: See what the mess is serving.
+
+The plan and progress are in [docs/agents](docs/agents/README.md).
 
 ---
 
-## Project Setup
+## Run it for development
 
-### Prerequisites
-- Python 3.9+ 
-- Git
-- nodejs v21.5.0+
+You need Python 3.12+, Node 24+ and Git.
 
-### Installation
+```bash
+git clone https://github.com/sdgniser/app
+cd app
+```
 
-1. **Clone the Repository**
-   ```bash
-   git clone https://github.com/sdgniser/app
-   ```
+**Backend**, in one terminal:
 
-2. **Navigate to the Project Directory**
-   ```bash
-   cd app
-   ```
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
+```
 
-3. **Set Up a Virtual Environment**
-   To create a virtual environment, run
+**Frontend**, in another:
 
-   ```bash
-   python -m venv .venv
-   ```
+```bash
+cd frontend
+npm ci
+npm run dev
+```
 
-   Run the following command to enter the virtual environment
+Open <http://localhost:5173>. Emails, such as signup codes, are printed in the backend terminal. For the admin site at <http://localhost:5173/admin/>, create an account with `python manage.py createsuperuser`.
 
-   ```bash
-   source .venv/bin/activate
-   ```
+**Before you push:**
 
-   If you are using a windows system, use this instead:
+```bash
+cd backend && python manage.py makemigrations --check && python manage.py test
+cd ../frontend && npm run lint && npm test && npm run build
+```
 
-   ```plaintext
-   .\.venv\Scripts\activate
-   ```
+If you change a model, run `python manage.py makemigrations` and commit the new migration.
 
+## Run it on a server
 
-4. **Install Dependencies**
-   Ensure you are in the `backend` directory and then install the required dependencies:
+You need Docker.
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+cp .env.example .env      # then fill it in
+docker compose up --build -d
+docker compose exec backend python manage.py createsuperuser
+```
 
-5. **Installing Frontend**
-   Ensure you are in the `frontend` directory and then run the following command:
+The app is on port 8080. Run the second command again to update it after a `git pull`.
 
-   ```bash
-   npm i
-   ```
-
-6. **Build the App**
-   Ensure that you are in the root directory and then run the `buildapp.sh`
-
-   ```bash
-   chmod +x buildapp.sh
-   ./buildapp.sh
-   ```
-
-7. **Run the Application**
-   If all the above steps worked without errors, start the development server:
-
-   ```bash
-   python manage.py runserver
-   ```
-
-   The app should now be accessible at `http://127.0.0.1:8000`.
+Uploads and the database are in Docker volumes. **`docker compose down -v` deletes them permanently.**
 
 ---
 
