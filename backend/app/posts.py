@@ -86,7 +86,7 @@ class PostList(PostView, generics.ListCreateAPIView):
             user = self.request.user
             posts = posts.filter(op__user=user) if user.is_authenticated else posts.none()
         else:
-            posts = posts.filter(hidden=False, **{self.finished: False})
+            posts = self.still_listed(posts.filter(hidden=False))
         for name, lookup in self.filters.items():
             if params.get(name):
                 posts = posts.filter(**{lookup: params[name]})
@@ -96,6 +96,9 @@ class PostList(PostView, generics.ListCreateAPIView):
                 _connector=Q.OR,
             ))
         return posts
+
+    def still_listed(self, posts):
+        return posts.filter(**{self.finished: False})
 
     def perform_create(self, serializer):
         serializer.save(op=self.request.user.profile)

@@ -13,6 +13,8 @@ class ListingTests(PostTests, TestCase):
     path = '/api/listings/'
     model = Listing
     finished = 'sold'
+    # One is to look for auctions that have ended.
+    list_queries = 3
     details = {
         'title': 'Hercules bicycle', 'category': 'Bicycles', 'price': 2500, 'condition': 'Good',
         'location': 'Krishna Hostel (DoH 1)', 'description': 'New tyres, old bell',

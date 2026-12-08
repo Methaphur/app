@@ -72,3 +72,42 @@ class Offer(models.Model):
 
     def __str__(self):
         return f'₹{self.amount} for {self.listing}'
+
+
+class Auction(models.Model):
+    """Makes a listing an auction. The listing's price is where it starts."""
+
+    listing = models.OneToOneField(Listing, on_delete=models.CASCADE, related_name='auction')
+    increment = models.PositiveIntegerField(
+        'Smallest raise (in Rupees)', validators=[MinValueValidator(1), MaxValueValidator(MAX_RUPEES)],
+    )
+    buyout = models.PositiveIntegerField(
+        'Buy-out price (in Rupees)', null=True, blank=True, validators=[MaxValueValidator(MAX_RUPEES)],
+    )
+    ends = models.DateTimeField()
+    closed = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        # For finding the ones to close, which happens all the time.
+        indexes = [models.Index(fields=['ends'], condition=models.Q(closed=None), name='open_auctions')]
+
+    def __str__(self):
+        return str(self.listing)
+
+
+class Bid(models.Model):
+    """Everyone sees the amount. Only the seller sees who made it."""
+
+    auction = models.ForeignKey(Auction, on_delete=models.CASCADE, related_name='bids')
+    by = models.ForeignKey(Profile, on_delete=models.CASCADE)
+    amount = models.PositiveIntegerField('Amount (in Rupees)', validators=[MaxValueValidator(MAX_RUPEES)])
+    created = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-amount']
+        constraints = [
+            models.UniqueConstraint(fields=['auction', 'amount'], name='no_two_bids_the_same'),
+        ]
+
+    def __str__(self):
+        return f'₹{self.amount} for {self.auction}'

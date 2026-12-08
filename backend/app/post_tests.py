@@ -15,16 +15,12 @@ from .models import User
 from .test_photos import make_photo
 
 
-class PostTests:
+class PostHelpers:
     # Where the API is, such as /api/lnf/
     path = None
     model = None
     # What to post, besides a photo.
     details = {}
-    # The field that says a post is finished with.
-    finished = None
-    # A field that search looks in.
-    text_field = 'description'
 
     def setUp(self):
         cache.clear()
@@ -66,6 +62,15 @@ class PostTests:
 
     def files(self):
         return sorted(str(path) for path in Path(settings.MEDIA_ROOT).rglob('*.jpg'))
+
+
+class PostTests(PostHelpers):
+    # The field that says a post is finished with.
+    finished = None
+    # A field that search looks in.
+    text_field = 'description'
+    # How many queries it takes to list posts.
+    list_queries = 2
 
     # --- Posting ---
 
@@ -257,7 +262,7 @@ class PostTests:
 
     def test_the_list_does_not_query_per_post(self):
         def count():
-            with self.assertNumQueries(2):
+            with self.assertNumQueries(self.list_queries):
                 self.request('get')
         self.make()
         count()
