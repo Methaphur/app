@@ -3,14 +3,16 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { confirmReset, requestResetCode } from '../api/auth';
 import { CodeField, EmailField, NewPasswordField } from '../components/Fields';
 import Form from '../components/Form';
+import { useAfterLogin } from '../components/login';
 import { useForm } from '../components/useForm';
 
 export default function ResetPage() {
-  const navigate = useNavigate();
+  const location = useLocation();
+  const onLogin = useAfterLogin();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
@@ -22,7 +24,7 @@ export default function ResetPage() {
   );
   const confirm = useForm(
     () => confirmReset({ email, code, password }),
-    () => navigate('/more', { replace: true }),
+    onLogin,
   );
 
   const startAgain = () => {
@@ -53,7 +55,7 @@ export default function ResetPage() {
       <Form key="email" onSubmit={request.submit} busy={request.busy} error={request.error} submitLabel="Send me a code">
         <EmailField value={email} onChange={setEmail} error={request.fields.email} />
       </Form>
-      <Link component={RouterLink} to="/login">Back to log in</Link>
+      <Link component={RouterLink} to="/login" state={location.state}>Back to log in</Link>
     </Stack>
   );
 }

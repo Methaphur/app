@@ -3,14 +3,16 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { confirmSignup, requestSignupCode } from '../api/auth';
 import { CodeField, EmailField, Field, NewPasswordField } from '../components/Fields';
 import Form from '../components/Form';
+import { useAfterLogin } from '../components/login';
 import { useForm } from '../components/useForm';
 
 export default function SignupPage() {
-  const navigate = useNavigate();
+  const location = useLocation();
+  const onLogin = useAfterLogin();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,7 +25,7 @@ export default function SignupPage() {
   );
   const confirm = useForm(
     () => confirmSignup({ name, email, password, code }),
-    () => navigate('/more', { replace: true }),
+    onLogin,
   );
 
   const startAgain = () => {
@@ -61,7 +63,7 @@ export default function SignupPage() {
         />
         <NewPasswordField value={password} onChange={setPassword} error={details.fields.password} />
       </Form>
-      <Link component={RouterLink} to="/login">I already have an account</Link>
+      <Link component={RouterLink} to="/login" state={location.state}>I already have an account</Link>
     </Stack>
   );
 }

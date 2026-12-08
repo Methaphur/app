@@ -4,8 +4,12 @@ import { useAuthStore } from '../datastore/authStore';
 const SERVER = (import.meta.env.VITE_SERVER_URL ?? '').replace(/\/+$/, '');
 
 const TIMEOUT_MS = 20_000;
+const UPLOAD_TIMEOUT_MS = 10 * 60_000;
 
 const UNREACHABLE = "Can't reach the server. Are you on the NISER network?";
+
+/** The full address of something on the server, such as a file. */
+export const serverUrl = (path: string) => SERVER + path;
 
 export class ApiError extends Error {
   /** 0 if the server couldn't be reached. */
@@ -24,6 +28,9 @@ export class ApiError extends Error {
 export function toApiError(status: number, body: unknown): ApiError {
   if (status === 429) {
     return new ApiError(status, 'Too many tries. Please wait a while and try again.');
+  }
+  if (status === 413) {
+    return new ApiError(status, 'That file is too big.');
   }
   if (typeof body !== 'object' || body === null) {
     return new ApiError(status, 'Something went wrong. Please try again.');
@@ -44,15 +51,17 @@ export async function api<T = void>(method: string, path: string, data?: unknown
   const token = useAuthStore.getState().session?.token;
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Token ${token}`;
-  if (data !== undefined) headers['Content-Type'] = 'application/json';
+  // For a file upload, the browser sets the type itself.
+  const isUpload = data instanceof FormData;
+  if (data !== undefined && !isUpload) headers['Content-Type'] = 'application/json';
 
   let response: Response;
   try {
     response = await fetch(`${SERVER}/api/${path}`, {
       method,
       headers,
-      body: data === undefined ? undefined : JSON.stringify(data),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      body: isUpload ? data : data === undefined ? undefined : JSON.stringify(data),
+      signal: AbortSignal.timeout(isUpload ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS),
     });
   } catch {
     throw new ApiError(0, UNREACHABLE);

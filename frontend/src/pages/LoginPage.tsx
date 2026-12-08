@@ -2,19 +2,21 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { login } from '../api/auth';
 import { EmailField, Field } from '../components/Fields';
 import Form from '../components/Form';
+import { useAfterLogin } from '../components/login';
 import { useForm } from '../components/useForm';
 
 export default function LoginPage() {
-  const navigate = useNavigate();
+  const location = useLocation();
+  const onLogin = useAfterLogin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const form = useForm(
     () => login({ email, password }),
-    () => navigate('/more', { replace: true }),
+    onLogin,
   );
 
   return (
@@ -32,8 +34,8 @@ export default function LoginPage() {
         />
       </Form>
       <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
-        <Link component={RouterLink} to="/signup">Create an account</Link>
-        <Link component={RouterLink} to="/reset">Forgot password?</Link>
+        <Link component={RouterLink} to="/signup" state={location.state}>Create an account</Link>
+        <Link component={RouterLink} to="/reset" state={location.state}>Forgot password?</Link>
       </Stack>
     </Stack>
   );

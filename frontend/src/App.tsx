@@ -1,5 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import AppShell from './components/AppShell';
+import { RequireLogin } from './components/login';
+import AddSemesterPage from './pages/archive/AddSemesterPage';
+import ArchivePage from './pages/archive/ArchivePage';
+import CoursePage from './pages/archive/CoursePage';
+import SemesterPage from './pages/archive/SemesterPage';
+import SuggestCoursePage from './pages/archive/SuggestCoursePage';
 import ComingSoon from './pages/ComingSoon';
 import LoginPage from './pages/LoginPage';
 import MessPage from './pages/MessPage';
@@ -13,7 +19,13 @@ export default function App() {
       <Route element={<AppShell />}>
         <Route path="/" element={<Navigate to="/mess" replace />} />
         <Route path="/mess" element={<MessPage />} />
-        <Route path="/archive" element={<ComingSoon title="Archive" about="Question papers, notes and books for every course." />} />
+        <Route path="/archive" element={<ArchivePage />} />
+        <Route path="/archive/:code" element={<CoursePage />} />
+        <Route path="/archive/:code/:semester" element={<SemesterPage />} />
+        <Route element={<RequireLogin />}>
+          <Route path="/archive/suggest" element={<SuggestCoursePage />} />
+          <Route path="/archive/:code/add" element={<AddSemesterPage />} />
+        </Route>
         <Route path="/lnf" element={<ComingSoon title="Lost & Found" about="Report something you've lost, or return something you've found." />} />
         <Route path="/listings" element={<ComingSoon title="Listings" about="Buy and sell things on campus." />} />
         <Route path="/more" element={<MorePage />} />

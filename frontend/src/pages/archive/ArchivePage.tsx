@@ -1,0 +1,107 @@
+import SearchIcon from '@mui/icons-material/Search';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import InputAdornment from '@mui/material/InputAdornment';
+import List from '@mui/material/List';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
+import Paper from '@mui/material/Paper';
+import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { getCourses, searchCourses } from '../../api/archive';
+import LoadError from '../../components/LoadError';
+
+export default function ArchivePage() {
+  // Also kept in the address, so that coming back from a course keeps the search.
+  // Not only there: the router updates it too slowly for typing.
+  const [params, setParams] = useSearchParams();
+  const [search, setSearch] = useState(params.get('q') ?? '');
+  const [school, setSchool] = useState(params.get('school') ?? '');
+
+  const filter = (newSearch: string, newSchool: string) => {
+    setSearch(newSearch);
+    setSchool(newSchool);
+    const filters = { q: newSearch, school: newSchool };
+    setParams(Object.entries(filters).filter(([, value]) => value), { replace: true });
+  };
+
+  const { data, error, refetch } = useQuery({ queryKey: ['archive', 'courses'], queryFn: getCourses });
+  const found = data && searchCourses(data.courses, search, school);
+  const schools = data?.schools.filter(({ abbr }) => data.courses.some((course) => course.school === abbr));
+
+  return (
+    <Stack spacing={2.5}>
+      <div>
+        <Typography variant="h1">Archive</Typography>
+        <Typography color="text.secondary">Question papers, notes and books for every course</Typography>
+      </div>
+
+      <TextField
+        fullWidth
+        type="search"
+        placeholder="Course code or name"
+        value={search}
+        onChange={(event) => filter(event.target.value, school)}
+        slotProps={{
+          htmlInput: { 'aria-label': 'Search courses' },
+          input: {
+            startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment>,
+          },
+        }}
+      />
+
+      {schools && schools.length > 1 && (
+        <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap' }} role="group" aria-label="School">
+          {schools.map(({ abbr, name }) => (
+            <Chip
+              key={abbr}
+              label={abbr}
+              title={name}
+              color={abbr === school ? 'primary' : 'default'}
+              variant={abbr === school ? 'filled' : 'outlined'}
+              aria-pressed={abbr === school}
+              onClick={() => filter(search, abbr === school ? '' : abbr)}
+            />
+          ))}
+        </Stack>
+      )}
+
+      {error && !data && <LoadError message={error.message} onRetry={refetch} />}
+      {!data && !error && <Skeleton variant="rounded" height={320} />}
+
+      {found && found.length > 0 && (
+        <Paper variant="outlined">
+          <List disablePadding>
+            {found.map(({ code, name, files }, index) => (
+              <ListItemButton
+                key={code}
+                component={Link}
+                to={`/archive/${encodeURIComponent(code)}`}
+                divider={index < found.length - 1}
+              >
+                <ListItemText
+                  primary={<><strong>{code}</strong> {name}</>}
+                  secondary={files === 0 ? 'No files yet' : files === 1 ? '1 file' : `${files} files`}
+                />
+              </ListItemButton>
+            ))}
+          </List>
+        </Paper>
+      )}
+
+      {found && (
+        <Stack spacing={1} sx={{ alignItems: 'start' }}>
+          <Typography color="text.secondary">
+            {found.length === 0 ? 'No courses match that.' : "Can't find your course?"}
+          </Typography>
+          <Button variant="outlined" component={Link} to="/archive/suggest">Suggest a course</Button>
+        </Stack>
+      )}
+    </Stack>
+  );
+}

@@ -1,0 +1,120 @@
+import { api } from './client';
+
+export interface School {
+  abbr: string;
+  name: string;
+}
+
+export interface CourseSummary {
+  code: string;
+  name: string;
+  /** The school's abbreviation. */
+  school: string;
+  files: number;
+}
+
+export interface ArchiveFile {
+  id: number;
+  name: string;
+  description: string;
+  /** Its extension, such as "pdf". */
+  type: string;
+  /** In bytes, or null if the file has gone missing. */
+  size: number | null;
+  url: string;
+}
+
+export interface Semester {
+  id: number;
+  label: string;
+  instructor: string;
+  files: ArchiveFile[];
+}
+
+export interface Course {
+  code: string;
+  name: string;
+  school: string;
+  semesters: Semester[];
+}
+
+export interface Comment {
+  id: number;
+  text: string;
+  posted: string;
+  author: string;
+  mine: boolean;
+}
+
+export const SEASONS = { FA: 'Fall', SP: 'Spring', SU: 'Summer', WI: 'Winter' } as const;
+
+export const UPLOAD_TYPES =
+  '.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.odt,.ppt,.pptx,.odp,.xls,.xlsx,.ods,.txt,.md,.tex,.ipynb,.epub,.djvu';
+
+export const FILE_REPORT_REASONS = {
+  ma: 'Malicious',
+  ur: 'Nothing to do with the course',
+  du: 'A duplicate',
+  sp: 'Spam',
+  oh: 'Something else',
+};
+
+export const COMMENT_REPORT_REASONS = {
+  ab: 'Abusive',
+  ma: 'Malicious',
+  ot: 'Off-topic',
+  sp: 'Spam',
+  oh: 'Something else',
+};
+
+const course = (code: string) => `archive/courses/${encodeURIComponent(code)}/`;
+
+export const getCourses = () =>
+  api<{ schools: School[]; courses: CourseSummary[] }>('GET', 'archive/courses/');
+
+export const getCourse = (code: string) => api<Course>('GET', course(code));
+
+export const suggestCourse = (details: { code: string; name: string; school: string }) =>
+  api('POST', 'archive/courses/', details);
+
+export const suggestSemester = (code: string, details: { sem: string; year: string; instructor: string }) =>
+  api('POST', `${course(code)}semesters/`, details);
+
+export function uploadFile(semester: number, details: { name: string; description: string; file: File }) {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(details)) form.append(name, value);
+  return api<ArchiveFile>('POST', `archive/semesters/${semester}/files/`, form);
+}
+
+export const getComments = (semester: number) =>
+  api<Comment[]>('GET', `archive/semesters/${semester}/comments/`);
+
+export const addComment = (semester: number, text: string) =>
+  api<Comment>('POST', `archive/semesters/${semester}/comments/`, { text });
+
+export const deleteComment = (id: number) => api('DELETE', `archive/comments/${id}/`);
+
+export interface ReportDetails {
+  reason: string;
+  description: string;
+}
+
+export const reportFile = (id: number, details: ReportDetails) =>
+  api('POST', `archive/files/${id}/report/`, details);
+
+export const reportComment = (id: number, details: ReportDetails) =>
+  api('POST', `archive/comments/${id}/report/`, details);
+
+/** Courses that have every word of the search in their code, name or school. */
+export function searchCourses(courses: CourseSummary[], search: string, school: string) {
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  return courses.filter((each) => {
+    const text = `${each.code} ${each.name} ${each.school}`.toLowerCase();
+    return (!school || each.school === school) && words.every((word) => text.includes(word));
+  });
+}
+
+export function formatSize(bytes: number) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
