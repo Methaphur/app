@@ -7,7 +7,7 @@ Read this first, then the file for the current phase. Tick tasks off as they are
 | [0](phase-0-foundations.md) | Safe settings, migrations, user model, Docker, CI | Done |
 | [1](phase-1-login-mess-apk.md) | Login, app shell, mess menu, first APK | Built; needs a phone test |
 | [2](phase-2-archive.md) | Archive and migration of the live one | Built, and rehearsed on real data; the final import is in phase 4 |
-| [3](phase-3-lnf-listings.md) | Lost & Found, Listings | Not started |
+| [3](phase-3-lnf-listings.md) | Lost & Found, Listings | Next |
 | [4](phase-4-launch.md) | Deployment and switch-over | Not started |
 
 The finished phases are on `main`. Do not merge or branch from `origin/dev`: it has conflict markers committed in it.
@@ -41,6 +41,15 @@ APK (Capacitor) ────┘                           ├─ /api/    Django
 | Browsing and downloads open; posting needs login | How the archive works today |
 | Own `app.User` instead of `django-authtools` | That package is what stranded `arc` on Django 2.2 |
 | SQLite in development, Postgres in Docker | Contributors can start without Docker |
+
+## Working on this machine
+
+- **The stack on port 8080 is the user's own and holds real student accounts**, imported on 2026-12-08. Never run `docker compose down -v` on it, and don't test on it.
+- **Test in a throwaway stack instead.** Write an env file in the scratchpad with new secrets and `APP_PORT=8081`, then use `docker compose -p niser-verify --env-file <file> up --build -d --wait`. Remove it afterwards with the same options and `down -v`.
+- **Test in a real browser too**, with `mcr.microsoft.com/playwright:v1.65.2-noble` (already downloaded), `--network host` and `npm i playwright@1.65.2` in a scratchpad folder. Check phone (390px), small phone (320px), desktop and dark mode. Without `EMAIL_HOST`, signup codes are in the backend's log.
+- **Backend tests:** `backend/.venv/bin/python manage.py test`, from `backend/`.
+- **GitHub:** the user pushes, to their fork `Methaphur/app` only. CI results are public through the GitHub API.
+- Don't print students' emails or other personal details from the archive data.
 
 ## Known limits
 
