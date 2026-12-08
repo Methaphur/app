@@ -4,11 +4,11 @@
 
 ## Tasks
 
-- [ ] **Auth API:** signup (`@niser.ac.in` only), verify, resend, login, logout, password reset, `me`. Create a `Profile` with each user, because `lnf` and `listings` posts belong to a `Profile`. Codes are stored hashed, expire, and allow few attempts; endpoints are rate-limited; replies don't reveal whether an email is registered.
-- [ ] **Frontend base:** Vite `base: '/'`, TanStack Query, one API client in `src/api/client.ts`. Replace the login in `src/datastore/authStore.ts`, which never worked: it sends no CSRF token and swallows errors.
-- [ ] **Shell:** bottom navigation on phones, side rail on desktop, light and dark. Keep MUI, Zustand and React Router. NISER orange is `#F7941D`.
-- [ ] **Mess menu page** (below).
-- [ ] **APK:** Capacitor with `androidScheme: 'http'` and cleartext allowed, built in GitHub Actions. This machine has no Java or Android SDK.
+- [x] **Auth API:** signup (`@niser.ac.in` only), verify, resend, login, logout, password reset, `me`. Create a `Profile` with each user, because `lnf` and `listings` posts belong to a `Profile`. Codes are stored hashed, expire, and allow few attempts; endpoints are rate-limited; replies don't reveal whether an email is registered.
+- [x] **Frontend base:** Vite `base: '/'`, TanStack Query, one API client in `src/api/client.ts`. Replace the login in `src/datastore/authStore.ts`, which never worked: it sends no CSRF token and swallows errors.
+- [x] **Shell:** bottom navigation on phones, side rail on desktop, light and dark. Keep MUI, Zustand and React Router. NISER orange is `#F7941D`.
+- [x] **Mess menu page** (below).
+- [x] **APK:** Capacitor with `androidScheme: 'http'` and cleartext allowed, built in GitHub Actions. This machine has no Java or Android SDK.
 
 ## Mess menu data
 
@@ -21,12 +21,19 @@ A Google Form fills a Google Sheet, which is published as CSV. Leave that workfl
 - The sheet is cleared weekly, so handle an empty sheet, missing days and last week's data.
 - Cache the last good copy and show it when offline.
 
-## Needed from the user
+## Still open
 
-SMTP details for sending codes. Until then, emails print to the console.
+Everything above is built, and tested in a browser against Docker. These need the user:
 
-## Done when
+- [ ] SMTP details in `.env`. Until then, emails appear in `docker compose logs backend`.
+- [ ] Push the branch, so that GitHub runs CI and builds the APK. Neither workflow has run yet.
+- [ ] A repository variable `SERVER_URL` on GitHub, such as `http://10.0.0.5:8080`, for the APK to connect to.
+- [ ] On a real phone: log in on campus Wi-Fi, and see the menu on mobile data.
 
-- Backend tests cover non-NISER emails, wrong, expired and reused codes, repeated guesses and logout.
-- The whole flow works by hand against `docker compose up`, at phone and desktop widths.
-- On a real phone, the APK logs in on campus Wi-Fi and shows the menu on mobile data.
+## Notes for later work
+
+- **Keep the APK's `targetSdkVersion` at 36.** From 37, Android 17 blocks the LAN until the user grants a permission.
+- The APK's pages are on `http://localhost`, the only origin allowed in `CORS_ALLOWED_ORIGINS`.
+- Signing up and resetting store nothing until the code is confirmed; `backend/app/auth.py` explains why.
+- Rate limits live in the cache, which is in Postgres so that all gunicorn workers share it.
+- New pages go in `frontend/src/pages/`. Requests go through `frontend/src/api/client.ts`.

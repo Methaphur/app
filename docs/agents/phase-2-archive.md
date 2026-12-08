@@ -31,6 +31,8 @@ Django 2.2, Postgres, Apache. Its code refers to `http://10.0.2.35/arc`. Tables 
 - Keep primary keys, then reset the Postgres sequences.
 - Copy password hashes unchanged. Django 5.2 still verifies 2.2's hashes, so old logins keep working.
 - Use `bulk_create`: `save()` would email the admins for every unapproved row.
+- Create a `Profile` for every user. `User.save()` normally does, but `bulk_create` skips it.
+- Decide about inactive users. In `arc` they are mostly people who never confirmed their email, and here an inactive address can't sign up again.
 - Safe to re-run, with `--dry-run`. Report row counts, missing files, email collisions, and every staff account for manual review.
 - Expect duplicate `Itr` rows: `arc` only prevents them in a view.
 
