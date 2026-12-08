@@ -16,12 +16,15 @@ import { formatTime } from '../../api/posts';
 import BackLink from '../../components/BackLink';
 import LoadError from '../../components/LoadError';
 import { useUnread } from '../../components/useUnread';
+import { useAlertStore } from '../../datastore/alertStore';
 import { useAuthStore } from '../../datastore/authStore';
+import { HAS_ALERTS } from '../../native/alerts';
 
 export default function NotificationsPage() {
   const userId = useAuthStore((state) => state.session?.user.id);
   const queryClient = useQueryClient();
   const unread = useUnread();
+  const alertsOn = useAlertStore((state) => state.on);
   const { data, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: ['notifications', 'list', userId],
     queryFn: ({ pageParam }) => getNotifications(pageParam),
@@ -47,6 +50,11 @@ export default function NotificationsPage() {
         <Button variant="outlined" component={Link} to="/notifications/settings" startIcon={<SettingsIcon />}>Choose what you get</Button>
         {unread > 0 && <Button disabled={read.isPending} onClick={() => read.mutate(undefined)}>Mark all as read</Button>}
       </Stack>
+      {HAS_ALERTS && !alertsOn && (
+        <Alert severity="info" action={<Button color="inherit" size="small" component={Link} to="/notifications/settings">Turn on</Button>}>
+          This phone doesn't show alerts yet.
+        </Alert>
+      )}
       {read.error && <Alert severity="error">{read.error.message}</Alert>}
       {error && <LoadError message={error.message} onRetry={refetch} />}
       {!notifications && !error && <Skeleton variant="rounded" height={320} />}

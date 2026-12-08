@@ -463,6 +463,8 @@ class ApiTests(NotificationTestCase):
         # Setting it up again replaces it.
         device = self.register(token)
         self.assertEqual(self.ask(first).status_code, 401)
+        # How a phone knows that it was us who said so.
+        self.assertEqual(self.ask(first).headers['WWW-Authenticate'], 'Device')
         self.assertEqual(self.ask(device).status_code, 200)
         User.objects.update(is_active=False)
         self.assertEqual(self.ask(device).status_code, 401)

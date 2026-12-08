@@ -3,7 +3,6 @@ import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import ListItemText from '@mui/material/ListItemText';
 import MenuItem from '@mui/material/MenuItem';
-import Paper from '@mui/material/Paper';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
@@ -15,7 +14,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { Kind, Level, PreferenceChanges, Preferences } from '../../api/notifications';
 import BackLink from '../../components/BackLink';
 import LoadError from '../../components/LoadError';
+import { HAS_ALERTS } from '../../native/alerts';
 import { useListingChoices } from '../listings/useListingChoices';
+import PhoneSettings from './PhoneSettings';
+import Section from './Section';
 import { usePreferences } from './usePreferences';
 
 interface SectionProps {
@@ -31,9 +33,10 @@ export default function SettingsPage() {
       <div>
         <Typography variant="h1">Choose what you get</Typography>
         <Typography color="text.secondary">
-          "App" puts it on the notifications page. "Phone" also alerts you, if you have the Android app.
+          "App" puts it on the notifications page. "Phone" also alerts you, if you have the Android app and turn alerts on there.
         </Typography>
       </div>
+      {HAS_ALERTS && <PhoneSettings />}
       {saveError && <Alert severity="error">That wasn't saved. {saveError}</Alert>}
       {!preferences && (error ? <LoadError message={error} onRetry={refetch} /> : <Skeleton variant="rounded" height={320} />)}
       {preferences && (
@@ -143,20 +146,6 @@ function QuietHours({ preferences: { quiet_from, quiet_to }, change }: SectionPr
 }
 
 // --- Parts ---
-
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <Paper variant="outlined" component="section" sx={{ p: 2 }}>
-      <Stack spacing={2.5}>
-        <div>
-          <Typography variant="h2">{title}</Typography>
-          {hint && <Typography variant="body2" color="text.secondary">{hint}</Typography>}
-        </div>
-        {children}
-      </Stack>
-    </Paper>
-  );
-}
 
 const LEVELS: Record<Level, string> = { off: 'Off', app: 'App', phone: 'Phone' };
 

@@ -52,3 +52,6 @@ export const changePreferences = (changes: PreferenceChanges) =>
 export const getFollow = (listing: number) => api<{ on: boolean }>('GET', `notifications/listings/${listing}/`);
 
 export const setFollow = (listing: number, on: boolean) => api('PUT', `notifications/listings/${listing}/`, { on });
+
+/** Lets this phone check for alerts. The token is good for nothing else. */
+export const registerDevice = () => api<{ token: string }>('POST', 'notifications/device/');

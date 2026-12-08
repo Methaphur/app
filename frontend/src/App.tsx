@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import AlertManager from './components/AlertManager';
 import AppShell from './components/AppShell';
 import { RequireLogin } from './components/login';
 import EditPost from './components/posts/EditPost';
@@ -20,36 +21,40 @@ import NotificationsPage from './pages/notifications/NotificationsPage';
 import SettingsPage from './pages/notifications/SettingsPage';
 import ResetPage from './pages/ResetPage';
 import SignupPage from './pages/SignupPage';
+import { HAS_ALERTS } from './native/alerts';
 
 export default function App() {
   return (
-    <Routes>
-      <Route element={<AppShell />}>
-        <Route path="/" element={<Navigate to="/mess" replace />} />
-        <Route path="/mess" element={<MessPage />} />
-        <Route path="/archive" element={<ArchivePage />} />
-        <Route path="/archive/:code" element={<CoursePage />} />
-        <Route path="/archive/:code/:semester" element={<SemesterPage />} />
-        <Route element={<RequireLogin />}>
-          <Route path="/archive/suggest" element={<SuggestCoursePage />} />
-          <Route path="/archive/:code/add" element={<AddSemesterPage />} />
-          <Route path="/lnf/new" element={<LnfFormPage />} />
-          <Route path="/lnf/:id/edit" element={<EditPost section="lnf" form={LnfFormPage} />} />
-          <Route path="/listings/new" element={<ListingFormPage />} />
-          <Route path="/listings/:id/edit" element={<EditPost section="listings" form={ListingFormPage} />} />
-          <Route path="/notifications" element={<NotificationsPage />} />
-          <Route path="/notifications/settings" element={<SettingsPage />} />
+    <>
+      {HAS_ALERTS && <AlertManager />}
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route path="/" element={<Navigate to="/mess" replace />} />
+          <Route path="/mess" element={<MessPage />} />
+          <Route path="/archive" element={<ArchivePage />} />
+          <Route path="/archive/:code" element={<CoursePage />} />
+          <Route path="/archive/:code/:semester" element={<SemesterPage />} />
+          <Route element={<RequireLogin />}>
+            <Route path="/archive/suggest" element={<SuggestCoursePage />} />
+            <Route path="/archive/:code/add" element={<AddSemesterPage />} />
+            <Route path="/lnf/new" element={<LnfFormPage />} />
+            <Route path="/lnf/:id/edit" element={<EditPost section="lnf" form={LnfFormPage} />} />
+            <Route path="/listings/new" element={<ListingFormPage />} />
+            <Route path="/listings/:id/edit" element={<EditPost section="listings" form={ListingFormPage} />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/notifications/settings" element={<SettingsPage />} />
+          </Route>
+          <Route path="/lnf" element={<LnfPage />} />
+          <Route path="/lnf/:id" element={<LnfItemPage />} />
+          <Route path="/listings" element={<ListingsPage />} />
+          <Route path="/listings/:id" element={<ListingPage />} />
+          <Route path="/more" element={<MorePage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/reset" element={<ResetPage />} />
+          <Route path="*" element={<Navigate to="/mess" replace />} />
         </Route>
-        <Route path="/lnf" element={<LnfPage />} />
-        <Route path="/lnf/:id" element={<LnfItemPage />} />
-        <Route path="/listings" element={<ListingsPage />} />
-        <Route path="/listings/:id" element={<ListingPage />} />
-        <Route path="/more" element={<MorePage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
-        <Route path="/reset" element={<ResetPage />} />
-        <Route path="*" element={<Navigate to="/mess" replace />} />
-      </Route>
-    </Routes>
+      </Routes>
+    </>
   );
 }
