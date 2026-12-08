@@ -9,7 +9,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { formatDay, formatPrice, type Listing } from '../../api/posts';
+import { formatDay, formatRupees, type Listing } from '../../api/posts';
 import { acceptOffer, getOffers, makeOffer, withdrawOffer, type Offer } from '../../api/trading';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import Form from '../../components/Form';
@@ -54,7 +54,7 @@ function YourOffer({ listing, offer }: { listing: Listing; offer?: Offer }) {
   return (
     <Stack spacing={2}>
       {offer
-        ? <Alert severity="success">You've offered {rupees(offer.amount)}.</Alert>
+        ? <Alert severity="success">You've offered {formatRupees(offer.amount)}.</Alert>
         : (
           <Typography variant="body2" color="text.secondary">
             Whatever you'd like to pay. Only the seller will see it, with your name and email.
@@ -91,7 +91,7 @@ function AllOffers({ listing, offers }: { listing: Listing; offers: Offer[] }) {
             secondaryAction={!listing.sold && <Button onClick={() => setAccepting(offer)}>Accept</Button>}
           >
             <ListItemText
-              primary={<strong>{rupees(offer.amount)}</strong>}
+              primary={<strong>{formatRupees(offer.amount)}</strong>}
               secondary={
                 <>
                   {offer.by?.name}, {formatDay(offer.created)}
@@ -106,7 +106,7 @@ function AllOffers({ listing, offers }: { listing: Listing; offers: Offer[] }) {
       </List>
       <ConfirmDialog
         open={accepting !== null}
-        title={accepting ? `Sell to ${accepting.by?.name} for ${rupees(accepting.amount)}?` : ''}
+        title={accepting ? `Sell to ${accepting.by?.name} for ${formatRupees(accepting.amount)}?` : ''}
         confirmLabel="Sell"
         busy={accept.isPending}
         error={accept.error?.message}
@@ -121,6 +121,3 @@ function AllOffers({ listing, offers }: { listing: Listing; offers: Offer[] }) {
     </>
   );
 }
-
-/** Unlike a price of 0, an offer of 0 isn't "Free". */
-const rupees = (amount: number) => (amount === 0 ? '₹0' : formatPrice(amount));

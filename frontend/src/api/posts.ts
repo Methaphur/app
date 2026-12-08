@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { Person } from './trading';
+import type { Auction, Person } from './trading';
 
 export interface Contact {
   name: string;
@@ -43,6 +43,8 @@ export interface Listing extends Post {
   sold: boolean;
   /** How it was sold through the app. Only the seller and the buyer are told. */
   sale: { price: number; buyer: Person; yours: boolean } | null;
+  /** If it is one. Then the price is where it starts. */
+  auction: Auction | null;
 }
 
 /** Each section's path, both in the app and in the API, and what's in it. */
@@ -75,7 +77,7 @@ export function getPosts<S extends Section>(section: S, filters: Filters, page: 
 export const getPost = <S extends Section>(section: S, id: number) =>
   api<Sections[S]>('GET', `${section}/${id}/`);
 
-export type Details = Record<string, string | boolean | File | null>;
+export type Details = Record<string, string | number | boolean | File | null>;
 
 /** A photo can only be sent in a form, and null can only be sent in JSON. */
 export function encodeDetails(details: Details): Details | FormData {
@@ -98,7 +100,9 @@ export const deletePost = (section: Section, id: number) => api('DELETE', `${sec
 
 export const getListingChoices = () => api<ListingChoices>('GET', 'listings/choices/');
 
-export const formatPrice = (rupees: number) => (rupees === 0 ? 'Free' : `₹${rupees.toLocaleString('en-IN')}`);
+export const formatRupees = (rupees: number) => `₹${rupees.toLocaleString('en-IN')}`;
+
+export const formatPrice = (rupees: number) => (rupees === 0 ? 'Free' : formatRupees(rupees));
 
 export const formatDay = (date: string) => new Date(date).toLocaleDateString('en-IN', { dateStyle: 'medium' });
 

@@ -2,15 +2,18 @@ import Alert from '@mui/material/Alert';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { formatDay, formatPrice, type Listing } from '../../api/posts';
+import { formatDay, formatPrice, formatRupees, type Listing } from '../../api/posts';
 import BackLink from '../../components/BackLink';
 import LoadError from '../../components/LoadError';
 import PostView from '../../components/posts/PostView';
 import { usePost } from '../../components/posts/usePosts';
+import AuctionPanel from './AuctionPanel';
 import Offers from './Offers';
 
+const isOpenAuction = ({ auction }: Listing) => auction !== null && !auction.closed;
+
 export default function ListingPage() {
-  const { post: listing, error, refetch } = usePost('listings');
+  const { post: listing, error, refetch } = usePost('listings', isOpenAuction);
   return (
     <Stack spacing={2.5}>
       <BackLink to="/listings">Listings</BackLink>
@@ -31,9 +34,19 @@ export default function ListingPage() {
           contactTitle="Contact the seller"
           finished={listing.sold}
           finishedField="sold"
-          more={<><SaleNote listing={listing} /><Offers listing={listing} /></>}
+          canFinish={!listing.auction}
+          more={(
+            <>
+              <SaleNote listing={listing} />
+              {listing.auction
+                ? <AuctionPanel listing={listing} auction={listing.auction} />
+                : <Offers listing={listing} />}
+            </>
+          )}
         >
-          <Typography color="primary" sx={{ fontSize: '1.375rem', fontWeight: 700 }}>{formatPrice(listing.price)}</Typography>
+          {!listing.auction && (
+            <Typography color="primary" sx={{ fontSize: '1.375rem', fontWeight: 700 }}>{formatPrice(listing.price)}</Typography>
+          )}
         </PostView>
       )}
     </Stack>
@@ -42,7 +55,7 @@ export default function ListingPage() {
 
 function SaleNote({ listing: { sale } }: { listing: Listing }) {
   if (!sale) return null;
-  const price = `₹${sale.price.toLocaleString('en-IN')}`;
+  const price = formatRupees(sale.price);
   return (
     <Alert severity="success" sx={{ overflowWrap: 'anywhere' }}>
       {sale.yours

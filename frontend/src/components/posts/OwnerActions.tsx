@@ -14,9 +14,11 @@ interface Props {
   id: number;
   finished: boolean;
   finishedField: 'claimed' | 'sold';
+  /** Whether this is where to mark it as finished. */
+  canFinish: boolean;
 }
 
-export default function OwnerActions({ section, id, finished, finishedField }: Props) {
+export default function OwnerActions({ section, id, finished, finishedField, canFinish }: Props) {
   const navigate = useNavigate();
   const refresh = useRefreshPosts(section);
   const [confirming, setConfirming] = useState(false);
@@ -37,9 +39,11 @@ export default function OwnerActions({ section, id, finished, finishedField }: P
     <Stack spacing={1.5}>
       {finish.error && <Alert severity="error">{finish.error.message}</Alert>}
       <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap' }}>
-        <Button variant={finished ? 'outlined' : 'contained'} disabled={finish.isPending} onClick={() => finish.mutate()}>
-          {finished ? `Not ${finishedField} after all` : `Mark as ${finishedField}`}
-        </Button>
+        {canFinish && (
+          <Button variant={finished ? 'outlined' : 'contained'} disabled={finish.isPending} onClick={() => finish.mutate()}>
+            {finished ? `Not ${finishedField} after all` : `Mark as ${finishedField}`}
+          </Button>
+        )}
         <Button variant="outlined" component={Link} to={`/${section}/${id}/edit`}>Edit</Button>
         <Button variant="outlined" color="error" onClick={() => setConfirming(true)}>Delete</Button>
       </Stack>

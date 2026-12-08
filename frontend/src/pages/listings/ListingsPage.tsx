@@ -7,14 +7,15 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Link } from 'react-router-dom';
 import { serverUrl } from '../../api/client';
-import { formatPrice, type Listing } from '../../api/posts';
-import PostFilters from '../../components/posts/PostFilters';
+import { formatPrice, formatRupees, type Listing } from '../../api/posts';
+import { formatTimeLeft } from '../../api/trading';
+import PostFilters, { FilterChip } from '../../components/posts/PostFilters';
 import PostResults from '../../components/posts/PostResults';
 import { useFilters, usePosts } from '../../components/posts/usePosts';
 import { useListingChoices } from './useListingChoices';
 
 export default function ListingsPage() {
-  const [filters, change] = useFilters(['q', 'category', 'mine']);
+  const [filters, change] = useFilters(['q', 'category', 'mine', 'auction']);
   const query = usePosts('listings', filters);
   const { data: choices } = useListingChoices();
 
@@ -28,7 +29,13 @@ export default function ListingsPage() {
         <Button variant="contained" component={Link} to="/listings/new">Sell</Button>
       </Stack>
 
-      <PostFilters filters={filters} onChange={change} categories={choices?.categories ?? []} />
+      <PostFilters filters={filters} onChange={change} categories={choices?.categories ?? []}>
+        <FilterChip
+          label="Auctions"
+          selected={Boolean(filters.auction)}
+          onClick={() => change({ auction: filters.auction ? '' : '1' })}
+        />
+      </PostFilters>
 
       <PostResults query={query} filtered={Object.values(filters).some(Boolean)}>
         {(listings) => (
@@ -42,7 +49,9 @@ export default function ListingsPage() {
 }
 
 function ListingCard({ listing }: { listing: Listing }) {
-  const status = listing.hidden ? 'Hidden' : listing.sold ? 'Sold' : '';
+  const { auction } = listing;
+  const status = listing.hidden ? 'Hidden' : listing.sold ? 'Sold' : auction?.closed ? 'Ended' : '';
+  const price = auction ? formatRupees(auction.highest ?? listing.price) : formatPrice(listing.price);
   return (
     <Card variant="outlined">
       <CardActionArea
@@ -59,7 +68,7 @@ function ListingCard({ listing }: { listing: Listing }) {
         />
         <CardContent sx={{ p: 1.5 }}>
           <Typography sx={{ fontWeight: 700 }}>
-            {[formatPrice(listing.price), status].filter(Boolean).join(' · ')}
+            {[price, status].filter(Boolean).join(' · ')}
           </Typography>
           <Typography
             sx={{
@@ -68,6 +77,12 @@ function ListingCard({ listing }: { listing: Listing }) {
           >
             {listing.title}
           </Typography>
+          {auction && !auction.closed && (
+            <Typography variant="body2" color="primary" sx={{ fontWeight: 600 }}>
+              Auction, {formatTimeLeft(Date.parse(auction.ends) - Date.now())} left
+            </Typography>
+          )}
+          {auction?.closed && <Typography variant="body2" color="text.secondary">Auction over</Typography>}
           <Typography variant="body2" color="text.secondary">{listing.condition}</Typography>
         </CardContent>
       </CardActionArea>

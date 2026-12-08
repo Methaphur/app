@@ -20,13 +20,14 @@ interface Props {
   contactTitle: string;
   finished: boolean;
   finishedField: 'claimed' | 'sold';
+  canFinish?: boolean;
   children?: ReactNode;
   /** Shown below the description. */
   more?: ReactNode;
 }
 
 /** One post in full. */
-export default function PostView({ section, post, title, subject, facts, contactTitle, finished, finishedField, children, more }: Props) {
+export default function PostView({ section, post, title, subject, facts, contactTitle, finished, finishedField, canFinish = true, children, more }: Props) {
   return (
     <>
       {post.hidden && <Alert severity="warning">A moderator has hidden this, so only you can see it.</Alert>}
@@ -56,7 +57,9 @@ export default function PostView({ section, post, title, subject, facts, contact
       {post.contact && (
         <ContactCard title={post.mine ? 'How people can reach you' : contactTitle} subject={subject} contact={post.contact} />
       )}
-      {post.mine && <OwnerActions section={section} id={post.id} finished={finished} finishedField={finishedField} />}
+      {post.mine && (
+        <OwnerActions section={section} id={post.id} finished={finished} finishedField={finishedField} canFinish={canFinish} />
+      )}
     </>
   );
 }

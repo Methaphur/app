@@ -9,6 +9,9 @@ const useUserId = () => useAuthStore((state) => state.session?.user.id);
 
 const SEARCH_DELAY_MS = 300;
 
+/** How often to look for changes to something that people are watching. */
+export const LIVE_MS = 10_000;
+
 /** Filters for a list, kept in the page's address so that coming back keeps them. */
 export function useFilters(names: string[]) {
   const [params, setParams] = useSearchParams();
@@ -58,13 +61,14 @@ export function usePosts<S extends Section>(section: S, filters: Filters): PostQ
   return { posts, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage };
 }
 
-/** The post in the page's address. */
-export function usePost<S extends Section>(section: S) {
+/** The post in the page's address. Can be kept up to date while it's on screen. */
+export function usePost<S extends Section>(section: S, isLive?: (post: Sections[S]) => boolean) {
   const userId = useUserId();
   const id = Number(useParams().id);
   const { data, error, refetch } = useQuery({
     queryKey: ['posts', section, 'one', userId, id],
     queryFn: () => getPost(section, id),
+    refetchInterval: ({ state }) => state.data !== undefined && isLive?.(state.data) ? LIVE_MS : false,
     retry: (count, problem) => count < 1 && !(problem instanceof ApiError && problem.status === 404),
   });
   const notFound = error instanceof ApiError && error.status === 404;
