@@ -1,0 +1,120 @@
+import ArchiveIcon from '@mui/icons-material/MenuBookOutlined';
+import ListingsIcon from '@mui/icons-material/SellOutlined';
+import LnfIcon from '@mui/icons-material/TravelExploreOutlined';
+import MessIcon from '@mui/icons-material/RestaurantOutlined';
+import MoreIcon from '@mui/icons-material/PersonOutlined';
+import BottomNavigation from '@mui/material/BottomNavigation';
+import BottomNavigationAction from '@mui/material/BottomNavigationAction';
+import Box from '@mui/material/Box';
+import Container from '@mui/material/Container';
+import List from '@mui/material/List';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListItemText from '@mui/material/ListItemText';
+import Paper from '@mui/material/Paper';
+import Typography from '@mui/material/Typography';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+
+const SECTIONS = [
+  { path: '/mess', label: 'Mess', icon: <MessIcon /> },
+  { path: '/archive', label: 'Archive', icon: <ArchiveIcon /> },
+  { path: '/lnf', label: 'Lost & Found', icon: <LnfIcon /> },
+  { path: '/listings', label: 'Listings', icon: <ListingsIcon /> },
+  { path: '/more', label: 'You', icon: <MoreIcon /> },
+];
+
+const RAIL_WIDTH = 232;
+
+/** Navigation along the bottom on phones, and down the side on bigger screens. */
+export default function AppShell() {
+  const { pathname } = useLocation();
+  const current = SECTIONS.find(({ path }) => pathname === path || pathname.startsWith(`${path}/`))?.path ?? null;
+
+  return (
+    <Box sx={{ minHeight: '100dvh', pl: { md: `${RAIL_WIDTH}px` } }}>
+      <Box
+        component="nav"
+        aria-label="Sections"
+        sx={{
+          display: { xs: 'none', md: 'block' },
+          position: 'fixed',
+          inset: '0 auto 0 0',
+          width: RAIL_WIDTH,
+          p: 2,
+          borderRight: 1,
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
+        }}
+      >
+        <Typography component="div" sx={{ fontWeight: 800, fontSize: '1.125rem', px: 2, py: 1.5, color: 'primary.main' }}>
+          NISER App
+        </Typography>
+        <List>
+          {SECTIONS.map(({ path, label, icon }) => (
+            <ListItemButton
+              key={path}
+              component={Link}
+              to={path}
+              selected={path === current}
+              aria-current={path === current ? 'page' : undefined}
+              sx={{ borderRadius: 2, mb: 0.5 }}
+            >
+              <ListItemIcon sx={{ minWidth: 40, color: path === current ? 'primary.main' : undefined }}>{icon}</ListItemIcon>
+              <ListItemText primary={label} />
+            </ListItemButton>
+          ))}
+        </List>
+      </Box>
+
+      <Container
+        component="main"
+        maxWidth="sm"
+        sx={{
+          pt: 'calc(var(--safe-top) + 24px)',
+          pb: { xs: 'calc(var(--safe-bottom) + 88px)', md: 4 },
+        }}
+      >
+        <Outlet />
+      </Container>
+
+      <Paper
+        component="nav"
+        aria-label="Sections"
+        square
+        elevation={0}
+        sx={{
+          display: { md: 'none' },
+          position: 'fixed',
+          inset: 'auto 0 0 0',
+          zIndex: 'appBar',
+          borderTop: 1,
+          borderColor: 'divider',
+          pb: 'var(--safe-bottom)',
+        }}
+      >
+        <BottomNavigation value={current} showLabels sx={{ height: 64, bgcolor: 'transparent' }}>
+          {SECTIONS.map(({ path, label, icon }) => (
+            <BottomNavigationAction
+              key={path}
+              component={Link}
+              to={path}
+              value={path}
+              label={label}
+              icon={icon}
+              aria-current={path === current ? 'page' : undefined}
+              sx={{
+                minWidth: 0,
+                px: 0.5,
+                // Stop long labels growing and wrapping when selected.
+                '& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected': {
+                  fontSize: '0.6875rem',
+                  whiteSpace: 'nowrap',
+                },
+              }}
+            />
+          ))}
+        </BottomNavigation>
+      </Paper>
+    </Box>
+  );
+}
