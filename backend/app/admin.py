@@ -1,0 +1,50 @@
+from django import forms
+from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib.auth.forms import BaseUserCreationForm
+
+from .models import Batch, Course, Profile, School, User
+
+
+class UserCreationForm(BaseUserCreationForm):
+    class Meta:
+        model = User
+        fields = ('email', 'name')
+        field_classes = {'email': forms.EmailField}
+
+
+@admin.register(User)
+class UserAdmin(BaseUserAdmin):
+    add_form = UserCreationForm
+    ordering = ('email',)
+    list_display = ('email', 'name', 'is_active', 'is_staff', 'date_joined')
+    list_filter = ('is_active', 'is_staff')
+    search_fields = ('email', 'name')
+    readonly_fields = ('last_login', 'date_joined')
+    fieldsets = (
+        (None, {'fields': ('email', 'name', 'password')}),
+        ('Permissions', {'fields': (
+            'is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions',
+        )}),
+        ('Dates', {'fields': ('last_login', 'date_joined')}),
+    )
+    add_fieldsets = (
+        (None, {'fields': ('email', 'name', 'password1', 'password2')}),
+    )
+
+
+@admin.register(Course)
+class CourseAdmin(admin.ModelAdmin):
+    list_display = ('code', 'name', 'school', 'appr')
+    list_filter = ('appr', 'school')
+    search_fields = ('code', 'name')
+
+
+@admin.register(Profile)
+class ProfileAdmin(admin.ModelAdmin):
+    list_display = ('user', 'school', 'batch', 'prog')
+    list_select_related = ('user', 'school', 'batch')
+    search_fields = ('user__email', 'user__name')
+
+
+admin.site.register([School, Batch])

@@ -1,6 +1,7 @@
-from django.db import models
+from django.conf import settings
+from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.core.mail import mail_admins
-from authtools.models import User
+from django.db import models
 from django.utils import timezone
 
 gender_choices = [
@@ -17,6 +18,52 @@ program_choices = [
     ("Others", "Others"),
     ("---", "---"),
 ]
+
+class UserManager(BaseUserManager):
+    @classmethod
+    def normalize_email(cls, email):
+        """Lowercase all of it, so that one person can't have two accounts."""
+        return (email or '').strip().lower()
+
+    def get_by_natural_key(self, email):
+        return self.get(email=self.normalize_email(email))
+
+    def create_user(self, email, password=None, **fields):
+        if not email:
+            raise ValueError('An email address is required.')
+        user = self.model(email=email, **fields)
+        user.set_password(password)
+        user.save(using=self._db)
+        return user
+
+    def create_superuser(self, email, password=None, **fields):
+        fields.update(is_staff=True, is_superuser=True)
+        return self.create_user(email, password, **fields)
+
+
+class User(AbstractBaseUser, PermissionsMixin):
+    email = models.EmailField(unique=True, max_length=255)
+    name = models.CharField(max_length=255)
+    is_active = models.BooleanField(default=True)
+    is_staff = models.BooleanField(default=False)
+    date_joined = models.DateTimeField(default=timezone.now)
+
+    USERNAME_FIELD = 'email'
+    REQUIRED_FIELDS = ['name']
+
+    objects = UserManager()
+
+    def __str__(self):
+        return f'{self.name} <{self.email}>'
+
+    def save(self, *args, **kwargs):
+        adding = self._state.adding
+        self.email = UserManager.normalize_email(self.email)
+        super().save(*args, **kwargs)
+        # Posts belong to a Profile, so every user needs one.
+        if adding:
+            Profile.objects.get_or_create(user=self)
+
 
 class School(models.Model):
     abbr = models.CharField(max_length = 5)  # abbreviation of the school
@@ -51,8 +98,8 @@ class Course(models.Model):
 
 class Profile(models.Model):
 
-    user = models.OneToOneField(User, on_delete=models.CASCADE)
-    dp = models.ImageField(upload_to='static/profile_pictures', default="/static/profile_pictures/anonymous.png")
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    dp = models.ImageField(upload_to='profile_pictures', blank=True)
     vid = models.CharField(max_length=64, null=True)
     ip = models.GenericIPAddressField(null=True)
     joined = models.DateTimeField(default=timezone.now)

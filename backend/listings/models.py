@@ -1,6 +1,5 @@
 from django.db import models
 from django.utils.timezone import now
-from django.urls import reverse
 from app.models import Profile
 
 class Location(models.Model):
@@ -31,7 +30,7 @@ class Listing(models.Model):
     location = models.ForeignKey(Location, on_delete = models.CASCADE, verbose_name = 'Location')
     condition = models.ForeignKey(Condition, on_delete = models.CASCADE, verbose_name = 'Item Condition')
     description = models.TextField(verbose_name = 'Description')
-    photo = models.ImageField(upload_to='static/listings/pics')
+    photo = models.ImageField(upload_to='listings/pics')
     sold = models.BooleanField(default = False)
     created = models.DateTimeField(default = now)
 
@@ -40,9 +39,3 @@ class Listing(models.Model):
 
     def __str__(self):
         return self.title
-
-    def name(self):
-        return self.__str__()
-
-    def get_absolute_url(self):
-        return reverse('main:listing', kwargs = {'pk': self.pk})
