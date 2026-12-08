@@ -1,8 +1,12 @@
+import secrets
+from datetime import timedelta
+
 from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.core.mail import mail_admins
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 gender_choices = [
     ("M", "Male"),
@@ -63,6 +67,60 @@ class User(AbstractBaseUser, PermissionsMixin):
         # Posts belong to a Profile, so every user needs one.
         if adding:
             Profile.objects.get_or_create(user=self)
+
+
+class EmailCode(models.Model):
+    """A code emailed to someone to prove that the address is theirs."""
+
+    SIGNUP = 'signup'
+    RESET = 'reset'
+
+    LIFETIME = timedelta(minutes=15)
+    MAX_ATTEMPTS = 5
+
+    email = models.EmailField(max_length=255)
+    purpose = models.CharField(max_length=8, choices=[(SIGNUP, 'Sign up'), (RESET, 'Reset password')])
+    digest = models.CharField(max_length=64)
+    created = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['email', 'purpose'], name='one_code_per_email_and_purpose'),
+        ]
+
+    @staticmethod
+    def make_digest(email, purpose, code):
+        return salted_hmac('app.EmailCode', f'{purpose}:{email}:{code}', algorithm='sha256').hexdigest()
+
+    @classmethod
+    def issue(cls, email, purpose):
+        """Create a code, replacing any earlier one."""
+        code = f'{secrets.randbelow(1_000_000):06}'
+        cls.objects.update_or_create(email=email, purpose=purpose, defaults={
+            'digest': cls.make_digest(email, purpose, code),
+            'created': timezone.now(),
+            'attempts': 0,
+        })
+        return code
+
+    @classmethod
+    def redeem(cls, email, purpose, code):
+        """Whether the code is right. Each code works once."""
+        with transaction.atomic():
+            row = cls.objects.select_for_update().filter(email=email, purpose=purpose).first()
+            if (
+                row is None
+                or row.attempts >= cls.MAX_ATTEMPTS
+                or row.created + cls.LIFETIME < timezone.now()
+            ):
+                return False
+            if not constant_time_compare(row.digest, cls.make_digest(email, purpose, code)):
+                row.attempts += 1
+                row.save(update_fields=['attempts'])
+                return False
+            row.delete()
+            return True
 
 
 class School(models.Model):

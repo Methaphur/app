@@ -2,13 +2,21 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path
+from knox.views import LogoutView
 
-from . import views
+from . import auth, views
 
 # Everything else is the React app, served by nginx (or Vite in development).
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/health/', views.health),
+    path('api/auth/signup/', auth.Signup.as_view()),
+    path('api/auth/signup/confirm/', auth.SignupConfirm.as_view()),
+    path('api/auth/reset/', auth.Reset.as_view()),
+    path('api/auth/reset/confirm/', auth.ResetConfirm.as_view()),
+    path('api/auth/login/', auth.Login.as_view()),
+    path('api/auth/logout/', LogoutView.as_view()),
+    path('api/auth/me/', auth.Me.as_view()),
 ]
 
 # Only does anything when DEBUG is on. nginx serves uploads in production.

@@ -120,6 +120,33 @@ REST_KNOX = {
     'MIN_REFRESH_INTERVAL': 24 * 60 * 60,
 }
 
+# Rate limits are counted in the cache, which all server processes must share.
+if os.environ.get('DATABASE_URL'):
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+            'LOCATION': 'django_cache',
+        }
+    }
+
+# Who may sign up.
+SIGNUP_EMAIL_DOMAIN = 'niser.ac.in'
+
+# Without a mail server, emails are printed to the log.
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+if EMAIL_HOST:
+    EMAIL_PORT = int(os.environ.get('EMAIL_PORT') or 465)
+    EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+    EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+    EMAIL_USE_SSL = EMAIL_PORT == 465
+    EMAIL_USE_TLS = EMAIL_PORT == 587
+    EMAIL_TIMEOUT = 10
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = (
+    os.environ.get('EMAIL_FROM') or os.environ.get('EMAIL_HOST_USER') or 'NISER App <noreply@localhost>'
+)
+
 # The Android app runs on its own origin. The website shares ours.
 CORS_ALLOWED_ORIGINS = ['http://localhost']
 CORS_URLS_REGEX = r'^/api/.*$'
