@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 from knox.views import LogoutView
 
 from . import auth, views
@@ -17,6 +17,7 @@ urlpatterns = [
     path('api/auth/login/', auth.Login.as_view()),
     path('api/auth/logout/', LogoutView.as_view()),
     path('api/auth/me/', auth.Me.as_view()),
+    path('api/archive/', include('archive.urls')),
 ]
 
 # Only does anything when DEBUG is on. nginx serves uploads in production.

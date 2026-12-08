@@ -170,3 +170,6 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # Uploaded files. Never inside STATIC_ROOT, so that no build can delete them.
 MEDIA_URL = '/media/'
 MEDIA_ROOT = Path(os.environ.get('DJANGO_MEDIA_ROOT', BASE_DIR / 'media'))
+
+# In production Django decides who gets a file, then nginx sends it.
+NGINX_SENDS_FILES = not DEBUG

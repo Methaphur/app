@@ -1,0 +1,248 @@
+import tempfile
+from pathlib import Path
+from smtplib import SMTPException
+from unittest.mock import patch
+
+from django.core import mail
+from django.core.cache import cache
+from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from knox.models import get_token_model
+
+from app.models import Course, User
+
+from .models import Comment, CommentReport, Item, ItemReport, Itr
+from .tests import make_course, make_item, make_itr
+
+PDF = b'%PDF-1.7 pretend'
+
+
+@override_settings(MANAGERS=[('Mod', 'mod@niser.ac.in')], NGINX_SENDS_FILES=False)
+class ArchiveTestCase(TestCase):
+    def setUp(self):
+        cache.clear()
+        media = tempfile.TemporaryDirectory()
+        self.addCleanup(media.cleanup)
+        settings = override_settings(MEDIA_ROOT=media.name)
+        settings.enable()
+        self.addCleanup(settings.disable)
+
+        self.course = make_course()
+        self.itr = make_itr(self.course)
+        self.user = User.objects.create_user('a@niser.ac.in', name='A Student')
+        self.other = User.objects.create_user('b@niser.ac.in', name='B Student')
+
+    def request(self, method, path, data=None, user=None, files=False):
+        kwargs = {}
+        if user:
+            _, token = get_token_model().objects.create(user)
+            kwargs['headers'] = {'authorization': f'Token {token}'}
+        if not files:
+            kwargs['content_type'] = 'application/json'
+        with self.captureOnCommitCallbacks(execute=True):
+            return getattr(self.client, method)(f'/api/archive/{path}', data, **kwargs)
+
+    def upload(self, name='x.pdf', content=PDF, user='default', itr=None, **data):
+        return self.request(
+            'post', f'semesters/{(itr or self.itr).pk}/files/',
+            {'name': 'Midsem', 'file': SimpleUploadedFile(name, content), **data},
+            user=self.user if user == 'default' else user, files=True,
+        )
+
+
+class BrowseTests(ArchiveTestCase):
+    def test_course_list(self):
+        make_item(self.itr)
+        make_item(make_itr(self.course, year='2025', appr=False))
+        make_course('M999', appr=False)
+        data = self.request('get', 'courses/').json()
+        self.assertEqual(data['schools'], [{'abbr': 'SMS', 'name': 'School of Mathematical Sciences'}])
+        self.assertEqual(data['courses'], [{'code': 'M101', 'name': 'Mathematics I', 'school': 'SMS', 'files': 1}])
+
+    def test_course_lists_semesters_newest_first(self):
+        make_itr(self.course, year='0000', inst='Unknown')
+        make_itr(self.course, sem='SP', year='2024')
+        make_itr(self.course, sem='SP', year='2025')
+        make_itr(self.course, year='2026', appr=False)
+        data = self.request('get', 'courses/m101/').json()
+        self.assertEqual([s['label'] for s in data['semesters']],
+                         ['Spring 2025', 'Fall 2024', 'Spring 2024', 'Year unknown'])
+        self.assertEqual([s['instructor'] for s in data['semesters']], ['A Teacher'] * 3 + [''])
+
+    def test_a_file_missing_from_the_disk_does_not_break_the_course(self):
+        make_item(self.itr, fl='arc/files/Gone.pdf', desc='Imported from old_name.pdf')
+        [file] = self.request('get', 'courses/M101/').json()['semesters'][0]['files']
+        self.assertIsNone(file['size'])
+        self.assertEqual(file['description'], '')
+        self.assertEqual(self.client.get(file['url']).status_code, 404)
+
+    def test_unapproved_things_are_hidden(self):
+        hidden = make_course('M999', appr=False)
+        itr = make_itr(hidden)
+        item = make_item(itr)
+        item.fl.save('a.pdf', ContentFile(PDF))
+        for path in ('courses/M999/', f'semesters/{itr.pk}/comments/', f'files/{item.pk}/x.pdf'):
+            with self.subTest(path):
+                self.assertEqual(self.request('get', path).status_code, 404)
+        self.assertEqual(self.upload(itr=itr).status_code, 404)
+
+    def test_course_page_does_not_query_per_file(self):
+        def count():
+            with self.assertNumQueries(3):
+                self.request('get', 'courses/M101/')
+        count()
+        for n in range(5):
+            make_item(make_itr(self.course, year=str(2010 + n)), name=f'Quiz {n}')
+        count()
+
+
+class DownloadTests(ArchiveTestCase):
+    def test_pdf_opens_in_the_browser_under_a_sensible_name(self):
+        url = self.upload(name='scan0001.PDF').json()['url']
+        self.assertTrue(url.endswith('/m101-midsem-fall-2024.pdf'))
+        response = self.client.get(url)
+        self.assertEqual(b''.join(response.streaming_content), PDF)
+        self.assertEqual(response['Content-Type'], 'application/pdf')
+        self.assertEqual(response['Content-Disposition'], 'inline; filename="m101-midsem-fall-2024.pdf"')
+
+    def test_documents_are_only_downloaded(self):
+        response = self.client.get(self.upload(name='a.docx', content=b'x').json()['url'])
+        self.assertEqual(response['Content-Type'], 'application/octet-stream')
+        self.assertTrue(response['Content-Disposition'].startswith('attachment'))
+
+    def test_even_an_html_file_that_got_in_somehow_is_only_downloaded(self):
+        item = make_item(self.itr)
+        item.fl.save('evil.html', ContentFile(b'<script>'))
+        response = self.client.get(f'/api/archive/files/{item.pk}/x.pdf')
+        self.assertEqual(response['Content-Type'], 'application/octet-stream')
+        self.assertTrue(response['Content-Disposition'].startswith('attachment'))
+
+    @override_settings(NGINX_SENDS_FILES=True)
+    def test_nginx_is_told_which_file_to_send(self):
+        item = make_item(self.itr)
+        response = self.client.get(f'/api/archive/files/{item.pk}/x.pdf')
+        self.assertEqual(response['X-Accel-Redirect'], '/protected/arc/files/BigRedFox.pdf')
+
+
+class UploadTests(ArchiveTestCase):
+    def test_upload_appears_at_once(self):
+        response = self.upload(description='Solutions on page 3')
+        self.assertEqual(response.status_code, 201)
+        [file] = self.request('get', 'courses/M101/').json()['semesters'][0]['files']
+        self.assertEqual((file['name'], file['type'], file['size'], file['description']),
+                         ('Midsem', 'pdf', len(PDF), 'Solutions on page 3'))
+        item = Item.objects.get()
+        self.assertEqual(item.op, self.user)
+        self.assertRegex(item.fl.name, r'^arc/files/[A-Za-z]+\.pdf$')
+
+    def test_needs_login(self):
+        self.assertEqual(self.upload(user=None).status_code, 401)
+
+    def test_rejects_unwanted_files(self):
+        for name, content in (('a.html', b'<script>'), ('a.svg', b'<svg>'), ('a.exe', b'MZ'), ('a', b'x'),
+                              ('a.pdf.html', PDF), ('a.pdf', b'<script>'), ('a.png', PDF), ('a.pdf', b'')):
+            with self.subTest(name=name, content=content):
+                response = self.upload(name, content)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn('file', response.json())
+        self.assertFalse(Item.objects.exists())
+
+    def test_rejects_huge_files(self):
+        with patch('archive.uploads.MAX_BYTES', 10):
+            self.assertIn('file', self.upload().json())
+
+    def test_path_in_the_file_name_is_ignored(self):
+        self.upload('../../evil.pdf')
+        path = Path(Item.objects.get().fl.path)
+        self.assertEqual(path.parent.name, 'files')
+
+    def test_uploads_are_limited(self):
+        with patch('archive.views.ContributionThrottle.rate', '2/hour'):
+            self.assertEqual([self.upload().status_code for _ in range(3)], [201, 201, 429])
+            self.assertEqual(self.request('get', 'courses/', user=self.user).status_code, 200)
+
+
+class SuggestTests(ArchiveTestCase):
+    def test_course_waits_for_approval(self):
+        data = {'code': 'cse421', 'name': 'Machine Learning', 'school': 'SMS'}
+        self.assertEqual(self.request('post', 'courses/', data).status_code, 401)
+        self.assertEqual(self.request('post', 'courses/', data, self.user).status_code, 204)
+        course = Course.objects.get(code='CSE421')
+        self.assertEqual((course.appr, course.op), (False, self.user.profile))
+        self.assertEqual(mail.outbox[0].to, ['mod@niser.ac.in'])
+        self.assertIn('already suggested', self.request('post', 'courses/', data, self.user).json()['code'][0])
+
+    def test_course_mistakes(self):
+        for field, value in (('code', 'm101'), ('code', 'Maths'), ('code', 'M1'), ('school', 'XYZ'), ('name', '')):
+            data = {'code': 'M102', 'name': 'Mathematics II', 'school': 'SMS', field: value}
+            with self.subTest(data):
+                self.assertIn(field, self.request('post', 'courses/', data, self.user).json())
+
+    def test_cannot_approve_your_own_suggestion(self):
+        data = {'code': 'M102', 'name': 'Mathematics II', 'school': 'SMS', 'appr': True}
+        self.request('post', 'courses/', data, self.user)
+        self.assertFalse(Course.objects.get(code='M102').appr)
+
+    def test_semester_waits_for_approval(self):
+        data = {'sem': 'SP', 'year': 2025, 'instructor': 'A Teacher'}
+        self.assertEqual(self.request('post', 'courses/M101/semesters/', data).status_code, 401)
+        self.assertEqual(self.request('post', 'courses/M101/semesters/', data, self.user).status_code, 204)
+        itr = Itr.objects.get(sem='SP', year='2025')
+        self.assertEqual((itr.appr, itr.op, itr.inst), (False, self.user, 'A Teacher'))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(self.request('post', 'courses/M101/semesters/', data, self.user).status_code, 400)
+
+    def test_semester_mistakes(self):
+        for field, value in (('year', 1999), ('year', 3000), ('year', 'x'), ('sem', 'XX'), ('instructor', '')):
+            data = {'sem': 'SP', 'year': 2025, 'instructor': 'A Teacher', field: value}
+            with self.subTest(data):
+                self.assertIn(field, self.request('post', 'courses/M101/semesters/', data, self.user).json())
+
+    def test_mail_server_failure_does_not_lose_the_suggestion(self):
+        data = {'code': 'M102', 'name': 'Mathematics II', 'school': 'SMS'}
+        with patch('app.notify.mail_managers', side_effect=SMTPException), self.assertLogs('app.notify'):
+            self.assertEqual(self.request('post', 'courses/', data, self.user).status_code, 204)
+        self.assertTrue(Course.objects.filter(code='M102').exists())
+
+
+class CommentTests(ArchiveTestCase):
+    def setUp(self):
+        super().setUp()
+        self.path = f'semesters/{self.itr.pk}/comments/'
+
+    def test_comment_and_delete(self):
+        self.assertEqual(self.request('post', self.path, {'text': 'Hello'}).status_code, 401)
+        self.assertEqual(self.request('post', self.path, {'text': ' '}, self.user).status_code, 400)
+        comment = self.request('post', self.path, {'text': 'Hello'}, self.user).json()
+        self.assertEqual((comment['author'], comment['mine']), ('A Student', True))
+
+        [seen] = self.request('get', self.path).json()
+        self.assertEqual((seen['text'], seen['mine']), ('Hello', False))
+        self.assertNotIn('niser.ac.in', str(seen))
+
+        path = f'comments/{comment["id"]}/'
+        self.assertEqual(self.request('delete', path).status_code, 401)
+        self.assertEqual(self.request('delete', path, user=self.other).status_code, 404)
+        self.assertEqual(len(self.request('get', self.path).json()), 1)
+        self.assertEqual(self.request('delete', path, user=self.user).status_code, 204)
+        self.assertEqual(self.request('get', self.path).json(), [])
+
+
+class ReportTests(ArchiveTestCase):
+    def test_report_a_file(self):
+        item = make_item(self.itr, op=self.other)
+        path, data = f'files/{item.pk}/report/', {'reason': 'du', 'description': 'Same as Quiz 1'}
+        self.assertEqual(self.request('post', path, data).status_code, 401)
+        self.assertEqual(self.request('post', path, {'reason': 'zz'}, self.user).status_code, 400)
+        self.assertEqual(self.request('post', path, data, self.user).status_code, 204)
+        report = ItemReport.objects.get()
+        self.assertEqual((report.item, report.user, report.typ, report.desc),
+                         (item, self.user, 'du', 'Same as Quiz 1'))
+        self.assertIn('Same as Quiz 1', mail.outbox[0].body)
+
+    def test_report_a_comment(self):
+        comment = Comment.objects.create(user=self.other, itr=self.itr, text='Rude')
+        self.assertEqual(self.request('post', f'comments/{comment.pk}/report/', {'reason': 'ab'}, self.user).status_code, 204)
+        self.assertEqual(CommentReport.objects.get().comment, comment)
+        self.assertIn('Rude', mail.outbox[0].body)

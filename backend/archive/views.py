@@ -1,3 +1,238 @@
-from django.shortcuts import render
+"""
+The archive. Anyone can browse and download; contributing needs an account.
 
-# Create your views here.
+New courses and semesters wait for a moderator, so that typos don't become
+permanent. Files appear at once and can be reported.
+"""
+
+from urllib.parse import quote
+
+from django.conf import settings
+from django.db import IntegrityError, transaction
+from django.db.models import Count, Prefetch, Q
+from django.http import FileResponse, HttpResponse
+from django.shortcuts import get_object_or_404
+from django.utils.http import content_disposition_header
+from django.utils.text import slugify
+from django.views.decorators.http import require_safe
+from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
+from rest_framework.views import APIView
+
+from app.models import Course, School
+from app.notify import notify_moderators
+
+from .models import Comment, CommentReport, Item, ItemReport, Itr
+from .serializers import (
+    CommentReportSerializer, CommentSerializer, CourseSerializer, ItemReportSerializer,
+    ItemSerializer, ItrSerializer,
+)
+from .uploads import INLINE_TYPES, extension
+
+
+def visible_courses():
+    return Course.objects.filter(appr=True)
+
+
+def visible_itrs():
+    return Itr.objects.filter(appr=True, course__appr=True)
+
+
+def visible_items():
+    return Item.objects.filter(itr__appr=True, itr__course__appr=True)
+
+
+def visible_comments():
+    return Comment.objects.filter(vis=True, itr__appr=True, itr__course__appr=True)
+
+
+class ContributionThrottle(UserRateThrottle):
+    scope = 'archive-contribution'
+    rate = '60/hour'
+
+    def allow_request(self, request, view):
+        return request.method in ('GET', 'HEAD', 'OPTIONS') or super().allow_request(request, view)
+
+
+class ArchiveView(APIView):
+    throttle_classes = [ContributionThrottle]
+
+    def validated(self, serializer_class, **context):
+        serializer = serializer_class(data=self.request.data, context={'request': self.request, **context})
+        serializer.is_valid(raise_exception=True)
+        return serializer
+
+
+# --- Browsing ---
+
+def file_name(item):
+    """What to call a download, such as m101-midsem-fall-2024.pdf."""
+    itr = item.itr
+    return slugify(f'{itr.course.code} {item.name} {itr.label}') + extension(item.fl.name)
+
+
+def describe_file(item):
+    try:
+        size = item.fl.size
+    except OSError:
+        size = None
+    # A bulk import noted each file's old name, which means nothing to readers.
+    description = '' if item.desc.startswith('Imported from ') else item.desc
+    return {
+        'id': item.pk,
+        'name': item.name,
+        'description': description,
+        'type': extension(item.fl.name).lstrip('.'),
+        'size': size,
+        'url': f'/api/archive/files/{item.pk}/{file_name(item)}',
+    }
+
+
+def describe_itr(itr):
+    return {
+        'id': itr.pk,
+        'label': itr.label,
+        # The bulk import wrote "Unknown" when it was.
+        'instructor': '' if itr.inst.strip().lower() == 'unknown' else itr.inst,
+        'files': [describe_file(item) for item in itr.item_set.all()],
+    }
+
+
+class CourseList(ArchiveView):
+    """Every course at once. There are about a hundred, so the app can search them itself."""
+
+    def get(self, request):
+        courses = (
+            visible_courses()
+            .select_related('school')
+            .annotate(files=Count('itr__item', filter=Q(itr__appr=True)))
+            .order_by('code')
+        )
+        return Response({
+            'schools': list(School.objects.order_by('name').values('abbr', 'name')),
+            'courses': [
+                {'code': c.code, 'name': c.name, 'school': c.school.abbr, 'files': c.files}
+                for c in courses
+            ],
+        })
+
+    def post(self, request):
+        course = self.validated(CourseSerializer).save(op=request.user.profile)
+        notify_moderators('A course is waiting for approval', (
+            f'{request.user} suggested {course}.\n\n'
+            'Approve or delete it in the admin site, under Courses.\n'
+        ))
+        return Response(status=204)
+
+
+class CourseDetail(ArchiveView):
+    def get(self, request, code):
+        course = get_object_or_404(visible_courses().select_related('school'), code__iexact=code)
+        itrs = sorted(
+            course.itr_set.filter(appr=True).select_related('course').prefetch_related(
+                Prefetch('item_set', Item.objects.select_related('itr__course').order_by('name', 'pk')),
+            ),
+            # Newest first, and those of unknown year last. Spring is before fall.
+            key=lambda itr: (itr.year_known, itr.year, ('WI', 'SP', 'SU', 'FA').index(itr.sem)),
+            reverse=True,
+        )
+        return Response({
+            'code': course.code,
+            'name': course.name,
+            'school': course.school.name,
+            'semesters': [describe_itr(itr) for itr in itrs],
+        })
+
+
+@require_safe
+def download(request, pk, name):
+    """Sends a file under a sensible name. `name` is only there to look nice."""
+    item = get_object_or_404(visible_items().select_related('itr__course'), pk=pk)
+    ext = extension(item.fl.name)
+    headers = {
+        'Content-Type': INLINE_TYPES.get(ext, 'application/octet-stream'),
+        'Content-Disposition': content_disposition_header(ext not in INLINE_TYPES, file_name(item)),
+    }
+    if settings.NGINX_SENDS_FILES:
+        return HttpResponse(headers={**headers, 'X-Accel-Redirect': f'/protected/{quote(item.fl.name)}'})
+    try:
+        response = FileResponse(item.fl.open())
+    except FileNotFoundError:
+        return HttpResponse(status=404)
+    # Afterwards, because FileResponse guesses these and would override ours.
+    for header, value in headers.items():
+        response[header] = value
+    return response
+
+
+# --- Contributing ---
+
+class ItrList(ArchiveView):
+    def post(self, request, code):
+        course = get_object_or_404(visible_courses(), code__iexact=code)
+        data = self.validated(ItrSerializer, course=course).validated_data
+        try:
+            with transaction.atomic():
+                itr = Itr.objects.create(
+                    course=course, op=request.user,
+                    sem=data['sem'], year=data['year'], inst=data['instructor'],
+                )
+        except IntegrityError:
+            return Response({'detail': 'Someone has already suggested that semester.'}, status=400)
+        notify_moderators('A semester is waiting for approval', (
+            f'{request.user} suggested {itr}.\n\n'
+            'Approve or delete it in the admin site, under Itrs.\n'
+        ))
+        return Response(status=204)
+
+
+class FileList(ArchiveView):
+    def post(self, request, pk):
+        itr = get_object_or_404(visible_itrs(), pk=pk)
+        item = self.validated(ItemSerializer).save(itr=itr, op=request.user)
+        return Response(describe_file(item), status=201)
+
+
+class FileReport(ArchiveView):
+    def post(self, request, pk):
+        item = get_object_or_404(visible_items(), pk=pk)
+        data = self.validated(ItemReportSerializer).validated_data
+        report = ItemReport.objects.create(user=request.user, item=item, **data)
+        notify_moderators('A file was reported', (
+            f'{request.user} reported "{item}" in {item.itr} as {report.get_typ_display()}.\n\n'
+            f'{report.desc}\n\nSee Item reports in the admin site.\n'
+        ))
+        return Response(status=204)
+
+
+class CommentList(ArchiveView):
+    def get(self, request, pk):
+        itr = get_object_or_404(visible_itrs(), pk=pk)
+        comments = visible_comments().filter(itr=itr).select_related('user').order_by('posted')
+        return Response(CommentSerializer(comments, many=True, context={'request': request}).data)
+
+    def post(self, request, pk):
+        itr = get_object_or_404(visible_itrs(), pk=pk)
+        serializer = self.validated(CommentSerializer)
+        serializer.save(itr=itr, user=request.user)
+        return Response(serializer.data, status=201)
+
+
+class CommentDetail(ArchiveView):
+    def delete(self, request, pk):
+        comment = get_object_or_404(visible_comments(), pk=pk, user=request.user)
+        comment.vis = False
+        comment.save(update_fields=['vis'])
+        return Response(status=204)
+
+
+class CommentReportView(ArchiveView):
+    def post(self, request, pk):
+        comment = get_object_or_404(visible_comments(), pk=pk)
+        data = self.validated(CommentReportSerializer).validated_data
+        report = CommentReport.objects.create(user=request.user, comment=comment, **data)
+        notify_moderators('A comment was reported', (
+            f'{request.user} reported a comment by {comment.user} as {report.get_typ_display()}:\n\n'
+            f'{comment.text}\n\n{report.desc}\n\nSee Comment reports in the admin site.\n'
+        ))
+        return Response(status=204)
