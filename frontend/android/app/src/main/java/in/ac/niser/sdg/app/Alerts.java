@@ -50,6 +50,7 @@ final class Alerts {
     private static final String[][] CHANNELS = {
         { "listings", "New listings" },
         { "lnf", "Lost & Found" },
+        { "careers", "Careers" },
         { "selling", "Things you're selling" },
         { "buying", "Things you want to buy" },
     };

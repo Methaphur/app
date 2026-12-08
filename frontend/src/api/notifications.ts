@@ -12,7 +12,7 @@ export interface Notification {
 }
 
 export type Kind =
-  | 'new_listing' | 'new_lnf' | 'offer' | 'bid' | 'auction_over' | 'rival_bid' | 'ending_soon' | 'auction_news' | 'offer_news';
+  | 'new_listing' | 'new_lnf' | 'new_opportunity' | 'deadline' | 'offer' | 'bid' | 'auction_over' | 'rival_bid' | 'ending_soon' | 'auction_news' | 'offer_news';
 
 /** "phone" means in the app too. */
 export type Level = 'off' | 'app' | 'phone';
@@ -27,6 +27,9 @@ export interface Preferences {
   listing_words: string;
   lnf_kind: 'any' | 'Lost' | 'Found';
   lnf_words: string;
+  /** None means all of them. */
+  opportunity_categories: string[];
+  opportunity_words: string;
   rival_bids: 'every' | 'outbid';
   /** Such as 23:00:00. */
   quiet_from: string | null;

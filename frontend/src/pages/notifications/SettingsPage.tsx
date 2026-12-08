@@ -12,6 +12,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Kind, Level, PreferenceChanges, Preferences } from '../../api/notifications';
+import { OPPORTUNITY_CATEGORIES } from '../../api/posts';
 import BackLink from '../../components/BackLink';
 import LoadError from '../../components/LoadError';
 import { HAS_ALERTS } from '../../native/alerts';
@@ -42,6 +43,9 @@ export default function SettingsPage() {
       {preferences && (
         <>
           <NewPosts preferences={preferences} change={change} />
+          <Section title="Things you've saved in Careers" hint="You're reminded a week before the deadline, and the day before.">
+            <LevelField label="The deadline is near or changes, or it closes" kind="deadline" preferences={preferences} change={change} />
+          </Section>
           <Section title="Things you're selling">
             <LevelField label="Someone makes an offer" kind="offer" preferences={preferences} change={change} />
             <LevelField label="Someone bids in your auction" kind="bid" preferences={preferences} change={change} />
@@ -75,29 +79,11 @@ function NewPosts({ preferences, change }: SectionProps) {
   return (
     <Section title="New posts">
       <LevelField label="Something for sale" kind="new_listing" preferences={preferences} change={change}>
-        <TextField
-          select
-          fullWidth
-          size="small"
-          label="Categories"
+        <Categories
           value={choices ? preferences.listing_categories : []}
-          onChange={(event) => change({ listing_categories: event.target.value as unknown as string[] })}
-          slotProps={{
-            inputLabel: { shrink: true },
-            select: {
-              multiple: true,
-              displayEmpty: true,
-              renderValue: (names) => (names as string[]).join(', ') || 'All of them',
-            },
-          }}
-        >
-          {(choices?.categories ?? []).map((name) => (
-            <MenuItem key={name} value={name} dense>
-              <Checkbox checked={preferences.listing_categories.includes(name)} />
-              <ListItemText primary={name} />
-            </MenuItem>
-          ))}
-        </TextField>
+          options={choices?.categories ?? []}
+          onChange={(listing_categories) => change({ listing_categories })}
+        />
         <Choices
           label="How it's sold"
           value={preferences.listing_selling}
@@ -122,6 +108,14 @@ function NewPosts({ preferences, change }: SectionProps) {
           onChange={(lnf_kind) => change({ lnf_kind })}
         />
         <Words value={preferences.lnf_words} onSave={(lnf_words) => change({ lnf_words })} example="keys, wallet" />
+      </LevelField>
+      <LevelField label="Something in Careers" kind="new_opportunity" preferences={preferences} change={change}>
+        <Categories
+          value={preferences.opportunity_categories}
+          options={OPPORTUNITY_CATEGORIES}
+          onChange={(opportunity_categories) => change({ opportunity_categories })}
+        />
+        <Words value={preferences.opportunity_words} onSave={(opportunity_words) => change({ opportunity_words })} example="physics, TIFR" />
       </LevelField>
     </Section>
   );
@@ -173,6 +167,41 @@ function LevelField({ label, kind, preferences, change, children }: SectionProps
         <Stack spacing={2} sx={{ pl: 2, borderLeft: 2, borderColor: 'divider' }}>{children}</Stack>
       )}
     </Stack>
+  );
+}
+
+interface CategoriesProps {
+  value: string[];
+  options: string[];
+  onChange: (value: string[]) => void;
+}
+
+/** Any number of them. */
+function Categories({ value, options, onChange }: CategoriesProps) {
+  return (
+    <TextField
+      select
+      fullWidth
+      size="small"
+      label="Categories"
+      value={value}
+      onChange={(event) => onChange(event.target.value as unknown as string[])}
+      slotProps={{
+        inputLabel: { shrink: true },
+        select: {
+          multiple: true,
+          displayEmpty: true,
+          renderValue: (names) => (names as string[]).join(', ') || 'All of them',
+        },
+      }}
+    >
+      {options.map((name) => (
+        <MenuItem key={name} value={name} dense>
+          <Checkbox checked={value.includes(name)} />
+          <ListItemText primary={name} />
+        </MenuItem>
+      ))}
+    </TextField>
   );
 }
 
