@@ -8,7 +8,7 @@ class ItemList(PostList):
     queryset = Item.objects.all()
     serializer_class = ItemSerializer
     finished = 'claimed'
-    filters = {'kind': 'kind', 'category': 'category'}
+    filters = {'kind': 'kind'}
     search_fields = ['category', 'location', 'desc']
 
 

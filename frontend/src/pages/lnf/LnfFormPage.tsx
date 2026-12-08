@@ -1,9 +1,8 @@
-import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
-import { LOST_CATEGORIES, todayForInput, type LostItem } from '../../api/posts';
+import { todayForInput, type LostItem } from '../../api/posts';
 import BackLink from '../../components/BackLink';
 import { Field } from '../../components/Fields';
 import Form from '../../components/Form';
@@ -45,9 +44,12 @@ export default function LnfFormPage({ post }: { post?: LostItem }) {
           <ToggleButton value="Lost">I lost something</ToggleButton>
           <ToggleButton value="Found">I found something</ToggleButton>
         </ToggleButtonGroup>
-        <Field select label="What is it?" {...field('category')}>
-          {LOST_CATEGORIES.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
-        </Field>
+        <Field
+          label="What is it?"
+          placeholder="Black umbrella"
+          slotProps={{ htmlInput: { maxLength: 100 } }}
+          {...field('category')}
+        />
         <Field
           label={lost ? 'Where did you lose it?' : 'Where did you find it?'}
           slotProps={{ htmlInput: { maxLength: 200 } }}

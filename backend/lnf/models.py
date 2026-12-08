@@ -3,15 +3,11 @@ from django.utils.timezone import localdate
 
 from app.models import Post
 
-CATEGORIES = [
-    'Badminton Racket', 'Bag', 'Book', 'Charger', 'Debit/Credit Card', 'Earphones', 'Keys', 'Money',
-    'Notebook', 'Phone', 'Spectacles', 'Umbrella', 'Wallet', 'Water Bottle', 'Other',
-]
-
 
 class Item(Post):
     kind = models.CharField('Lost/Found', max_length=200, choices=[('Lost', 'Lost'), ('Found', 'Found')], default='Lost')
-    category = models.CharField(max_length=200, choices=[(name, name) for name in CATEGORIES])
+    # What it is, in the poster's own words.
+    category = models.CharField('What it is', max_length=200)
     location = models.CharField(max_length=200)
     date = models.DateField('Lost or found on', default=localdate)
     desc = models.TextField('Description of the Item', max_length=2000)

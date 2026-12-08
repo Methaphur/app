@@ -11,7 +11,7 @@ import { useAuthStore } from '../../datastore/authStore';
 interface Props {
   filters: Filters;
   onChange: (changes: Filters) => void;
-  categories: string[];
+  categories?: string[];
   /** More chips. */
   children?: ReactNode;
 }
@@ -49,17 +49,19 @@ export default function PostFilters({ filters, onChange, categories, children }:
         {loggedIn && (
           <FilterChip label="Yours" selected={Boolean(filters.mine)} onClick={() => onChange({ mine: filters.mine ? '' : '1' })} />
         )}
-        <TextField
-          select
-          size="small"
-          value={categories.includes(filters.category) ? filters.category : ''}
-          onChange={(event) => onChange({ category: event.target.value })}
-          slotProps={{ select: { displayEmpty: true, inputProps: { 'aria-label': 'Category' } } }}
-          sx={{ ml: 'auto', minWidth: 150 }}
-        >
-          <MenuItem value="">All categories</MenuItem>
-          {categories.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
-        </TextField>
+        {categories && (
+          <TextField
+            select
+            size="small"
+            value={categories.includes(filters.category) ? filters.category : ''}
+            onChange={(event) => onChange({ category: event.target.value })}
+            slotProps={{ select: { displayEmpty: true, inputProps: { 'aria-label': 'Category' } } }}
+            sx={{ ml: 'auto', minWidth: 150 }}
+          >
+            <MenuItem value="">All categories</MenuItem>
+            {categories.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
+          </TextField>
+        )}
       </Stack>
     </Stack>
   );

@@ -24,6 +24,7 @@ export interface Post {
 
 export interface LostItem extends Post {
   kind: 'Lost' | 'Found';
+  /** What it is, in the poster's own words. */
   category: string;
   location: string;
   /** Such as 2026-12-31. */
@@ -53,11 +54,6 @@ export interface PostPage<T> {
   results: T[];
   next: string | null;
 }
-
-export const LOST_CATEGORIES = [
-  'Badminton Racket', 'Bag', 'Book', 'Charger', 'Debit/Credit Card', 'Earphones', 'Keys', 'Money',
-  'Notebook', 'Phone', 'Spectacles', 'Umbrella', 'Wallet', 'Water Bottle', 'Other',
-];
 
 export interface ListingChoices {
   categories: string[];

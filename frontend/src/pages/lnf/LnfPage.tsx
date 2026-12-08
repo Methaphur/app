@@ -10,7 +10,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Link } from 'react-router-dom';
 import { serverUrl } from '../../api/client';
-import { formatDay, LOST_CATEGORIES, type LostItem } from '../../api/posts';
+import { formatDay, type LostItem } from '../../api/posts';
 import PostFilters, { FilterChip } from '../../components/posts/PostFilters';
 import PostResults from '../../components/posts/PostResults';
 import { useFilters, usePosts } from '../../components/posts/usePosts';
@@ -18,7 +18,7 @@ import { useFilters, usePosts } from '../../components/posts/usePosts';
 const KINDS = ['Lost', 'Found'];
 
 export default function LnfPage() {
-  const [filters, change] = useFilters(['q', 'kind', 'category', 'mine']);
+  const [filters, change] = useFilters(['q', 'kind', 'mine']);
   const query = usePosts('lnf', filters);
 
   return (
@@ -31,7 +31,7 @@ export default function LnfPage() {
         <Button variant="contained" component={Link} to="/lnf/new">Post</Button>
       </Stack>
 
-      <PostFilters filters={filters} onChange={change} categories={LOST_CATEGORIES}>
+      <PostFilters filters={filters} onChange={change}>
         {KINDS.map((kind) => (
           <FilterChip
             key={kind}

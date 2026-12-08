@@ -35,15 +35,19 @@ class LnfTests(PostTests, TestCase):
 
     def test_mistakes(self):
         tomorrow = str(localdate() + timedelta(days=1))
-        for name, value in (('kind', 'Stolen'), ('category', 'Elephant'), ('date', tomorrow),
+        for name, value in (('kind', 'Stolen'), ('category', ' '), ('category', 'x' * 201), ('date', tomorrow),
                             ('date', 'x'), ('location', ' '), ('description', 'x' * 2001)):
             with self.subTest(name, value=value):
                 self.assertIn(name, self.post(**{name: value}).json())
+
+    def test_people_say_what_it_is_in_their_own_words(self):
+        pk = self.make(category='Blue Milton flask with a dent')
+        self.assertEqual(self.request('get', f'{pk}/').json()['category'], 'Blue Milton flask with a dent')
+        self.assertEqual(self.listed('q=milton'), [pk])
 
     def test_filters(self):
         found = self.make()
         lost = self.make(kind='Lost', category='Keys')
         self.assertEqual(self.listed('kind=Lost'), [lost])
-        self.assertEqual(self.listed('category=Umbrella'), [found])
-        self.assertEqual(self.listed('kind=Lost&category=Umbrella'), [])
+        self.assertEqual(self.listed('kind=Lost&q=umbrella'), [])
         self.assertEqual(self.listed('q=umbrella+library'), [found])
