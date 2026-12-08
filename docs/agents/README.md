@@ -8,6 +8,7 @@ Read this first, then the file for the current phase. Tick tasks off as they are
 | [1](phase-1-login-mess-apk.md) | Login, app shell, mess menu, first APK | Built; needs a phone test |
 | [2](phase-2-archive.md) | Archive and migration of the live one | Built, and rehearsed on real data; the final import is in phase 4 |
 | [3](phase-3-lnf-listings.md) | Lost & Found, Listings | Built; needs a phone test |
+| [5](phase-5-trading-notifications.md) | Offers, auctions, notifications | Built, before phase 4; needs a phone test |
 | [4](phase-4-launch.md) | Deployment and switch-over | Next |
 
 The finished phases are on `main`. Do not merge or branch from `origin/dev`: it has conflict markers committed in it.
@@ -53,7 +54,8 @@ APK (Capacitor) ────┘                           ├─ /api/    Django
 
 ## Known limits
 
-- Plain HTTP: passwords cross the LAN unencrypted, and browsers disable service workers, install prompts and push.
+- Plain HTTP: passwords cross the LAN unencrypted, and browsers disable service workers, install prompts and push. Alerts in the APK can also be read, or faked, by whoever runs the Wi-Fi.
+- Alerts need the APK and campus Wi-Fi. iPhones and browsers only get the notifications page.
 - The server address is built into the APK, so a new IP means a new APK.
 - `arc` is AGPL-3.0 and its models are reused here, so this repo should adopt AGPL-3.0. The user has not decided yet.
-- Not in v1: push notifications, iOS app, archive recommendations, old reports, Discord posts, timetable.
+- Not in v1: iOS app, archive recommendations, old reports, Discord posts, timetable.

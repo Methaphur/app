@@ -32,7 +32,7 @@ Everything above is built, and tested in a browser against Docker. These need th
 
 ## Notes for later work
 
-- **Keep the APK's `targetSdkVersion` at 36.** From 37, Android 17 blocks the LAN until the user grants a permission.
+- **Keep the APK's `targetSdkVersion` at 36.** Set in `variables.gradle`, and used in `app/build.gradle`. From 37, Android 17 blocks the LAN until the user grants a permission.
 - The APK's pages are on `http://localhost`, the only origin allowed in `CORS_ALLOWED_ORIGINS`.
 - Signing up and resetting store nothing until the code is confirmed; `backend/app/auth.py` explains why.
 - Rate limits live in the cache, which is in Postgres so that all gunicorn workers share it.
