@@ -1,5 +1,5 @@
 """
-What Lost & Found and Listings share. Anyone can look at posts and see how to
+What Lost & Found, Listings and Careers share. Anyone can look at posts and see how to
 reach whoever made them, without logging in. Only the owner can change or delete one.
 """
 

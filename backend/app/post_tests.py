@@ -1,4 +1,4 @@
-"""Tests that Lost & Found and Listings must both pass. Each runs them from its own tests.py."""
+"""Tests that Lost & Found, Listings and Careers must all pass. Each runs them from its own tests.py."""
 
 import tempfile
 from pathlib import Path
