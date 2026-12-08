@@ -9,7 +9,7 @@ export interface Contact {
   other: string;
 }
 
-/** What Lost & Found items and listings have in common. */
+/** What Lost & Found items, listings and opportunities have in common. */
 export interface Post {
   id: number;
   /** Its path on the server. */
@@ -47,10 +47,25 @@ export interface Listing extends Post {
   auction: Auction | null;
 }
 
+export interface Opportunity extends Post {
+  /** One of OPPORTUNITY_CATEGORIES. */
+  category: string;
+  title: string;
+  organisation: string;
+  /** Empty if there isn't one. */
+  link: string;
+  /** The last day to apply, such as 2026-12-31. For a talk, the day of it. */
+  deadline: string | null;
+  closed: boolean;
+  /** Whether you want to be reminded of it. */
+  saved: boolean;
+}
+
 /** Each section's path, both in the app and in the API, and what's in it. */
 export interface Sections {
   lnf: LostItem;
   listings: Listing;
+  careers: Opportunity;
 }
 
 export type Section = keyof Sections;
@@ -100,6 +115,16 @@ export const deletePost = (section: Section, id: number) => api('DELETE', `${sec
 
 export const getListingChoices = () => api<ListingChoices>('GET', 'listings/choices/');
 
+/** The server has the same list. */
+export const OPPORTUNITY_CATEGORIES = [
+  'Internship', 'PhD', 'Conference', 'Workshop or school', 'Job or postdoc', 'Scholarship or exam', 'Talk or event',
+];
+
+/** What the date of an opportunity is. */
+export const dateLabel = (category: string) => (category === 'Talk or event' ? 'Date' : 'Deadline');
+
+export const saveOpportunity = (id: number, on: boolean) => api('PUT', `careers/${id}/saved/`, { on });
+
 export const formatRupees = (rupees: number) => `₹${rupees.toLocaleString('en-IN')}`;
 
 export const formatPrice = (rupees: number) => (rupees === 0 ? 'Free' : formatRupees(rupees));
@@ -114,4 +139,18 @@ export const formatTime = (time: string) =>
 export function todayForInput(now = new Date()) {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** How many days until a date such as 2026-12-31. Negative once it has passed. */
+export function daysUntil(date: string, now = new Date()) {
+  // As if both were in London, where every day is as long as the next.
+  return Math.round((Date.parse(date) - Date.parse(todayForInput(now))) / 86_400_000);
+}
+
+/** Such as "31 Dec 2026 (in 5 days)", if it's soon. */
+export function formatDeadline(date: string, now = new Date()) {
+  const days = daysUntil(date, now);
+  if (days < 0) return `${formatDay(date)} (over)`;
+  if (days > 14) return formatDay(date);
+  return `${formatDay(date)} (${days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`})`;
 }

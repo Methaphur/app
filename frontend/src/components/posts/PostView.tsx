@@ -19,7 +19,7 @@ interface Props {
   /** "Contact the seller", for example. */
   contactTitle: string;
   finished: boolean;
-  finishedField: 'claimed' | 'sold';
+  finishedField: 'claimed' | 'sold' | 'closed';
   canFinish?: boolean;
   children?: ReactNode;
   /** Shown below the description. */

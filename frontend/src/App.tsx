@@ -8,6 +8,9 @@ import ArchivePage from './pages/archive/ArchivePage';
 import CoursePage from './pages/archive/CoursePage';
 import SemesterPage from './pages/archive/SemesterPage';
 import SuggestCoursePage from './pages/archive/SuggestCoursePage';
+import CareersPage from './pages/careers/CareersPage';
+import OpportunityFormPage from './pages/careers/OpportunityFormPage';
+import OpportunityPage from './pages/careers/OpportunityPage';
 import ListingFormPage from './pages/listings/ListingFormPage';
 import ListingPage from './pages/listings/ListingPage';
 import ListingsPage from './pages/listings/ListingsPage';
@@ -41,6 +44,8 @@ export default function App() {
             <Route path="/lnf/:id/edit" element={<EditPost section="lnf" form={LnfFormPage} />} />
             <Route path="/listings/new" element={<ListingFormPage />} />
             <Route path="/listings/:id/edit" element={<EditPost section="listings" form={ListingFormPage} />} />
+            <Route path="/careers/new" element={<OpportunityFormPage />} />
+            <Route path="/careers/:id/edit" element={<EditPost section="careers" form={OpportunityFormPage} />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/notifications/settings" element={<SettingsPage />} />
           </Route>
@@ -48,6 +53,8 @@ export default function App() {
           <Route path="/lnf/:id" element={<LnfItemPage />} />
           <Route path="/listings" element={<ListingsPage />} />
           <Route path="/listings/:id" element={<ListingPage />} />
+          <Route path="/careers" element={<CareersPage />} />
+          <Route path="/careers/:id" element={<OpportunityPage />} />
           <Route path="/more" element={<MorePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />

@@ -1,4 +1,5 @@
 import ArchiveIcon from '@mui/icons-material/MenuBookOutlined';
+import CareersIcon from '@mui/icons-material/SchoolOutlined';
 import ListingsIcon from '@mui/icons-material/SellOutlined';
 import LnfIcon from '@mui/icons-material/TravelExploreOutlined';
 import MessIcon from '@mui/icons-material/RestaurantOutlined';
@@ -15,6 +16,7 @@ import ListItemText from '@mui/material/ListItemText';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { useEffect, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { useUnread } from './useUnread';
@@ -22,8 +24,10 @@ import { useUnread } from './useUnread';
 const SECTIONS = [
   { path: '/mess', label: 'Mess', icon: <MessIcon /> },
   { path: '/archive', label: 'Archive', icon: <ArchiveIcon /> },
-  { path: '/lnf', label: 'Lost & Found', icon: <LnfIcon /> },
+  // The full name doesn't fit on the smallest phones.
+  { path: '/lnf', label: 'Lost & Found', short: 'Lost', icon: <LnfIcon /> },
   { path: '/listings', label: 'Listings', icon: <ListingsIcon /> },
+  { path: '/careers', label: 'Careers', icon: <CareersIcon /> },
   { path: '/more', label: 'You', icon: <MoreIcon /> },
 ];
 
@@ -39,6 +43,7 @@ export default function AppShell() {
     if (navigationType !== 'POP') window.scrollTo(0, 0);
   }, [pathname, navigationType]);
 
+  const narrow = useMediaQuery('(max-width: 374px)');
   const unread = useUnread();
   // Notifications are reached from "You".
   const place = pathname.startsWith('/notifications') ? '/more' : pathname;
@@ -112,13 +117,13 @@ export default function AppShell() {
         }}
       >
         <BottomNavigation value={current} showLabels sx={{ height: 64, bgcolor: 'transparent' }}>
-          {SECTIONS.map(({ path, label, icon }) => (
+          {SECTIONS.map(({ path, label, short, icon }) => (
             <BottomNavigationAction
               key={path}
               component={Link}
               to={path}
               value={path}
-              label={label}
+              label={narrow ? short ?? label : label}
               icon={withBadge(path, icon)}
               aria-current={path === current ? 'page' : undefined}
               sx={{

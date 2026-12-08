@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encodeDetails, formatPrice, todayForInput } from './posts';
+import { daysUntil, encodeDetails, formatDay, formatDeadline, formatPrice, todayForInput } from './posts';
 
 describe('encodeDetails', () => {
   it('uses a form to send a photo', () => {
@@ -29,4 +29,23 @@ describe('formatPrice', () => {
 
 it('todayForInput gives the local day', () => {
   expect(todayForInput(new Date(2026, 0, 5, 1, 0))).toBe('2026-01-05');
+});
+
+it('daysUntil counts days, whatever the time', () => {
+  for (const hour of [0, 12, 23]) {
+    const now = new Date(2026, 11, 30, hour, 59);
+    expect(daysUntil('2026-12-29', now)).toBe(-1);
+    expect(daysUntil('2026-12-30', now)).toBe(0);
+    expect(daysUntil('2027-01-02', now)).toBe(3);
+  }
+});
+
+it('formatDeadline says when it is soon', () => {
+  const now = new Date(2026, 11, 30, 12);
+  const suffix = (date: string) => formatDeadline(date, now).replace(formatDay(date), '');
+  expect(suffix('2026-12-29')).toBe(' (over)');
+  expect(suffix('2026-12-30')).toBe(' (today)');
+  expect(suffix('2026-12-31')).toBe(' (tomorrow)');
+  expect(suffix('2027-01-04')).toBe(' (in 5 days)');
+  expect(suffix('2027-02-01')).toBe('');
 });

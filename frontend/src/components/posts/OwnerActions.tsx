@@ -13,7 +13,7 @@ interface Props {
   section: Section;
   id: number;
   finished: boolean;
-  finishedField: 'claimed' | 'sold';
+  finishedField: 'claimed' | 'sold' | 'closed';
   /** Whether this is where to mark it as finished. */
   canFinish: boolean;
 }
