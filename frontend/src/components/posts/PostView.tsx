@@ -21,10 +21,12 @@ interface Props {
   finished: boolean;
   finishedField: 'claimed' | 'sold';
   children?: ReactNode;
+  /** Shown below the description. */
+  more?: ReactNode;
 }
 
 /** One post in full. */
-export default function PostView({ section, post, title, subject, facts, contactTitle, finished, finishedField, children }: Props) {
+export default function PostView({ section, post, title, subject, facts, contactTitle, finished, finishedField, children, more }: Props) {
   return (
     <>
       {post.hidden && <Alert severity="warning">A moderator has hidden this, so only you can see it.</Alert>}
@@ -50,6 +52,7 @@ export default function PostView({ section, post, title, subject, facts, contact
         ))}
       </Box>
       <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{post.description}</Typography>
+      {more}
       {post.contact && (
         <ContactCard title={post.mine ? 'How people can reach you' : contactTitle} subject={subject} contact={post.contact} />
       )}

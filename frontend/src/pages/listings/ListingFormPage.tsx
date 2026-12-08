@@ -1,4 +1,3 @@
-import InputAdornment from '@mui/material/InputAdornment';
 import MenuItem from '@mui/material/MenuItem';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
@@ -11,6 +10,7 @@ import LoadError from '../../components/LoadError';
 import ContactFields from '../../components/posts/ContactFields';
 import PhotoField from '../../components/posts/PhotoField';
 import { usePostForm } from '../../components/posts/usePostForm';
+import RupeeField from '../../components/RupeeField';
 import { useListingChoices } from './useListingChoices';
 
 export default function ListingFormPage({ post }: { post?: Listing }) {
@@ -40,15 +40,7 @@ export default function ListingFormPage({ post }: { post?: Listing }) {
         <Form {...formProps}>
           <PhotoField {...photoField} />
           <Field label="What is it?" slotProps={{ htmlInput: { maxLength: 200 } }} {...field('title')} />
-          <Field
-            label="Price"
-            helperText="0 if you're giving it away"
-            slotProps={{
-              htmlInput: { inputMode: 'numeric', pattern: '[0-9]{1,7}', title: 'A whole number of rupees' },
-              input: { startAdornment: <InputAdornment position="start">₹</InputAdornment> },
-            }}
-            {...field('price')}
-          />
+          <RupeeField label="Price" helperText="0 if you're giving it away" {...field('price')} />
           <Field select label="Category" {...field('category')}>
             {choices.categories.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
           </Field>

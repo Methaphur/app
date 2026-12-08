@@ -1,15 +1,12 @@
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { changePost, deletePost, type Section } from '../../api/posts';
+import ConfirmDialog from '../ConfirmDialog';
 import { useRefreshPosts } from './usePosts';
 
 interface Props {
@@ -46,17 +43,18 @@ export default function OwnerActions({ section, id, finished, finishedField }: P
         <Button variant="outlined" component={Link} to={`/${section}/${id}/edit`}>Edit</Button>
         <Button variant="outlined" color="error" onClick={() => setConfirming(true)}>Delete</Button>
       </Stack>
-      <Dialog open={confirming} onClose={() => setConfirming(false)}>
-        <DialogTitle>Delete this post?</DialogTitle>
-        <DialogContent>
-          {remove.error && <Alert severity="error" sx={{ mb: 2 }}>{remove.error.message}</Alert>}
-          <Typography>You can't get it back.</Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setConfirming(false)}>Cancel</Button>
-          <Button color="error" disabled={remove.isPending} onClick={() => remove.mutate()}>Delete</Button>
-        </DialogActions>
-      </Dialog>
+      <ConfirmDialog
+        open={confirming}
+        title="Delete this post?"
+        confirmLabel="Delete"
+        dangerous
+        busy={remove.isPending}
+        error={remove.error?.message}
+        onConfirm={() => remove.mutate()}
+        onClose={() => setConfirming(false)}
+      >
+        <Typography>You can't get it back.</Typography>
+      </ConfirmDialog>
     </Stack>
   );
 }

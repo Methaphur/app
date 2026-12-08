@@ -1,4 +1,5 @@
 import { api } from './client';
+import type { Person } from './trading';
 
 export interface Contact {
   name: string;
@@ -40,6 +41,8 @@ export interface Listing extends Post {
   condition: string;
   location: string;
   sold: boolean;
+  /** How it was sold through the app. Only the seller and the buyer are told. */
+  sale: { price: number; buyer: Person; yours: boolean } | null;
 }
 
 /** Each section's path, both in the app and in the API, and what's in it. */
