@@ -25,7 +25,7 @@ A Google Form fills a Google Sheet, which is published as CSV. Leave that workfl
 
 Everything above is built, and tested in a browser against Docker. These need the user:
 
-- [x] SMTP details in the user's `.env`. The login works, but a real email hasn't been confirmed yet. Without them, emails appear in `docker compose logs backend`.
+- [x] SMTP details in the user's `.env`. A real signup code has arrived. Without them, emails appear in `docker compose logs backend`.
 - [x] Pushed to `main` on the user's fork, `Methaphur/app`. CI and the APK build pass. The user pushes, as this machine's shell has no GitHub login.
 - [ ] A repository variable `SERVER_URL` on GitHub, such as `http://10.0.0.5:8080`, for the APK to connect to.
 - [ ] On a real phone: log in on campus Wi-Fi, and see the menu on mobile data.
