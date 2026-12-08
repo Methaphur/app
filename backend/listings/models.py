@@ -1,7 +1,11 @@
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils import timezone
 
-from app.models import Post
+from app.models import Post, Profile
+
+# Seven digits, as in the app's forms.
+MAX_RUPEES = 9_999_999
 
 
 class Location(models.Model):
@@ -44,6 +48,27 @@ class Listing(Post):
     description = models.TextField('Description', max_length=2000)
     photo = models.ImageField(upload_to='listings/pics')
     sold = models.BooleanField(default=False)
+    # Only if it was sold through the app.
+    buyer = models.ForeignKey(Profile, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    sold_price = models.IntegerField(null=True, blank=True)
 
     def __str__(self):
         return self.title
+
+
+class Offer(models.Model):
+    """What someone would pay for a listing. Only they and the seller can see it."""
+
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name='offers')
+    by = models.ForeignKey(Profile, on_delete=models.CASCADE)
+    amount = models.PositiveIntegerField('Amount (in Rupees)', validators=[MaxValueValidator(MAX_RUPEES)])
+    created = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-amount', 'created']
+        constraints = [
+            models.UniqueConstraint(fields=['listing', 'by'], name='one_offer_per_person_and_listing'),
+        ]
+
+    def __str__(self):
+        return f'₹{self.amount} for {self.listing}'
