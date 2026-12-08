@@ -1,0 +1,95 @@
+"""
+What Lost & Found and Listings share. Anyone can look at posts; only the owner
+can change or delete one, and only people who are logged in see how to reach them.
+"""
+
+from django.db import transaction
+from django.db.models import Q
+from rest_framework import generics, serializers
+from rest_framework.permissions import SAFE_METHODS, BasePermission, IsAuthenticatedOrReadOnly
+
+from .photos import PhotoField
+from .throttling import ContributionThrottle
+
+
+class IsOwnerOrReadOnly(BasePermission):
+    message = "That isn't your post."
+
+    def has_object_permission(self, request, view, post):
+        return request.method in SAFE_METHODS or post.op.user_id == request.user.pk
+
+
+class PostThrottle(ContributionThrottle):
+    scope = 'post'
+    rate = '60/hour'
+
+
+class PostSerializer(serializers.ModelSerializer):
+    photo = PhotoField()
+    mine = serializers.SerializerMethodField()
+    contact = serializers.SerializerMethodField()
+
+    class Meta:
+        fields = ['id', 'photo', 'created', 'hidden', 'mine', 'contact']
+        read_only_fields = ['created', 'hidden']
+
+    def get_mine(self, post):
+        return post.op.user_id == self.context['request'].user.pk
+
+    def get_contact(self, post):
+        """Left out of lists, so that nobody can collect everyone's addresses at once."""
+        in_a_list = isinstance(self.parent, serializers.ListSerializer)
+        if in_a_list or not self.context['request'].user.is_authenticated:
+            return None
+        return {'name': post.op.user.name, 'email': post.op.user.email}
+
+    def update(self, post, data):
+        # The storage, not the field's file, which is about to change.
+        storage, old = post.photo.storage, post.photo.name
+        post = super().update(post, data)
+        if old and old != post.photo.name:
+            transaction.on_commit(lambda: storage.delete(old))
+        return post
+
+
+class PostView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
+    throttle_classes = [PostThrottle]
+
+    def get_queryset(self):
+        visible = Q(hidden=False)
+        if self.request.user.is_authenticated:
+            visible |= Q(op__user=self.request.user)
+        return super().get_queryset().filter(visible).select_related('op__user')
+
+
+class PostList(PostView, generics.ListCreateAPIView):
+    # The field that says a post is finished with.
+    finished = None
+    # Query parameters, and what they match.
+    filters = {}
+    search_fields = []
+
+    def filter_queryset(self, posts):
+        params = self.request.query_params
+        if 'mine' in params:
+            user = self.request.user
+            posts = posts.filter(op__user=user) if user.is_authenticated else posts.none()
+        else:
+            posts = posts.filter(hidden=False, **{self.finished: False})
+        for name, lookup in self.filters.items():
+            if params.get(name):
+                posts = posts.filter(**{lookup: params[name]})
+        for word in params.get('q', '').split():
+            posts = posts.filter(Q(
+                *((f'{field}__icontains', word) for field in self.search_fields),
+                _connector=Q.OR,
+            ))
+        return posts
+
+    def perform_create(self, serializer):
+        serializer.save(op=self.request.user.profile)
+
+
+class PostDetail(PostView, generics.RetrieveUpdateDestroyAPIView):
+    http_method_names = ['get', 'head', 'options', 'patch', 'delete']

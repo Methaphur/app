@@ -158,7 +158,7 @@ class UploadTests(ArchiveTestCase):
         self.assertEqual(path.parent.name, 'files')
 
     def test_uploads_are_limited(self):
-        with patch('archive.views.ContributionThrottle.rate', '2/hour'):
+        with patch('archive.views.ArchiveThrottle.rate', '2/hour'):
             self.assertEqual([self.upload().status_code for _ in range(3)], [201, 201, 429])
             self.assertEqual(self.request('get', 'courses/', user=self.user).status_code, 200)
 

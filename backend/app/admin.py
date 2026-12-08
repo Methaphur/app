@@ -2,6 +2,7 @@ from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import BaseUserCreationForm
+from django.utils.html import format_html
 
 from .models import Batch, Course, Profile, School, User
 
@@ -49,3 +50,20 @@ class ProfileAdmin(admin.ModelAdmin):
 
 
 admin.site.register([School, Batch])
+
+
+class PostAdmin(admin.ModelAdmin):
+    """For moderating posts. They're made in the app, which checks the photos."""
+
+    list_editable = ('hidden',)
+    list_select_related = ('op__user',)
+    raw_id_fields = ('op',)
+    readonly_fields = ('photo', 'preview', 'created')
+    date_hierarchy = 'created'
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.display(description='')
+    def preview(self, post):
+        return format_html('<img src="{}" style="max-width: 320px">', post.photo.url) if post.photo else ''

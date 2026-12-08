@@ -4,6 +4,8 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models, transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 
@@ -166,3 +168,23 @@ class Profile(models.Model):
     
     def __str__(self):
         return self.user.name
+
+
+class Post(models.Model):
+    """Something a student puts up for others to see, with a photo."""
+
+    op = models.ForeignKey(Profile, on_delete=models.CASCADE, verbose_name='Owner')
+    hidden = models.BooleanField(default=False, help_text='Hides it from everyone but its owner.')
+    created = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        abstract = True
+        ordering = ['-created']
+
+
+@receiver(post_delete)
+def delete_photo(sender, instance, **kwargs):
+    """Django keeps the files of things that are deleted."""
+    if isinstance(instance, Post) and instance.photo:
+        photo = instance.photo
+        transaction.on_commit(lambda: photo.storage.delete(photo.name))

@@ -18,6 +18,7 @@ urlpatterns = [
     path('api/auth/logout/', LogoutView.as_view()),
     path('api/auth/me/', auth.Me.as_view()),
     path('api/archive/', include('archive.urls')),
+    path('api/lnf/', include('lnf.urls')),
 ]
 
 # Only does anything when DEBUG is on. nginx serves uploads in production.

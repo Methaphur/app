@@ -16,11 +16,11 @@ from django.utils.http import content_disposition_header
 from django.utils.text import slugify
 from django.views.decorators.http import require_safe
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
 from app.models import Course, School
 from app.notify import notify_moderators
+from app.throttling import ContributionThrottle
 
 from .models import Comment, CommentReport, Item, ItemReport, Itr
 from .serializers import (
@@ -46,16 +46,13 @@ def visible_comments():
     return Comment.objects.filter(vis=True, itr__appr=True, itr__course__appr=True)
 
 
-class ContributionThrottle(UserRateThrottle):
+class ArchiveThrottle(ContributionThrottle):
     scope = 'archive-contribution'
     rate = '60/hour'
 
-    def allow_request(self, request, view):
-        return request.method in ('GET', 'HEAD', 'OPTIONS') or super().allow_request(request, view)
-
 
 class ArchiveView(APIView):
-    throttle_classes = [ContributionThrottle]
+    throttle_classes = [ArchiveThrottle]
 
     def validated(self, serializer_class, **context):
         serializer = serializer_class(data=self.request.data, context={'request': self.request, **context})
