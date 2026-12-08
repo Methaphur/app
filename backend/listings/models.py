@@ -86,6 +86,8 @@ class Auction(models.Model):
     )
     ends = models.DateTimeField()
     closed = models.DateTimeField(null=True, blank=True)
+    # Whether people have been told that it ends soon.
+    warned = models.BooleanField(default=False)
 
     class Meta:
         # For finding the ones to close, which happens all the time.

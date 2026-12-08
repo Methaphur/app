@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'archive',
     'lnf',
     'listings',
+    'notifications',
 ]
 
 MIDDLEWARE = [
@@ -112,6 +113,9 @@ REST_FRAMEWORK = {
     # nginx is the one proxy in front of Django, so rate limits see real IPs.
     'NUM_PROXIES': 1,
 }
+
+# The default, but Django needs to be told, for other models to refer to it.
+KNOX_TOKEN_MODEL = 'knox.AuthToken'
 
 # Stay logged in while the app is in use; log out after 90 days without it.
 REST_KNOX = {

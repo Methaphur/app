@@ -20,6 +20,7 @@ urlpatterns = [
     path('api/archive/', include('archive.urls')),
     path('api/lnf/', include('lnf.urls')),
     path('api/listings/', include('listings.urls')),
+    path('api/notifications/', include('notifications.urls')),
 ]
 
 # Only does anything when DEBUG is on. nginx serves uploads in production.

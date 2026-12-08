@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from app.posts import PostDetail, PostList, PostView
 from app.throttling import ContributionThrottle
+from notifications import events
 
 from . import auctions
 from .models import Bid, Condition, Listing, ListingType, Location, Offer
@@ -53,6 +54,11 @@ class ListingList(UpToDate, PostList):
         'title', 'description', 'category__name', 'condition__condition', 'location__location',
     ]
 
+    @transaction.atomic
+    def perform_create(self, serializer):
+        super().perform_create(serializer)
+        events.new_listing(serializer.instance)
+
     def still_listed(self, posts):
         recently = timezone.now() - auctions.LISTED_FOR
         return posts.filter(
@@ -71,6 +77,12 @@ class ListingDetail(Locked, PostDetail):
     @transaction.atomic
     def patch(self, request, *args, **kwargs):
         return super().patch(request, *args, **kwargs)
+
+    def perform_update(self, serializer):
+        was_sold = serializer.instance.sold
+        super().perform_update(serializer)
+        if serializer.instance.sold and not was_sold:
+            events.listing_sold(serializer.instance)
 
     @transaction.atomic
     def delete(self, request, *args, **kwargs):
@@ -109,10 +121,14 @@ class MyOffer(TradeView):
         self.check_can_buy(listing)
         serializer = OfferSerializer(data=request.data, context=self.get_serializer_context())
         serializer.is_valid(raise_exception=True)
-        Offer.objects.update_or_create(
-            listing=listing, by=request.user.profile,
-            defaults={'amount': serializer.validated_data['amount'], 'created': timezone.now()},
+        amount = serializer.validated_data['amount']
+        previous = listing.offers.filter(by=request.user.profile).first()
+        if previous and previous.amount == amount:
+            return Response(status=204)
+        offer, _ = Offer.objects.update_or_create(
+            listing=listing, by=request.user.profile, defaults={'amount': amount, 'created': timezone.now()},
         )
+        events.offer_made(listing, offer)
         return Response(status=204)
 
     @transaction.atomic
@@ -148,6 +164,7 @@ class AcceptOffer(TradeView):
             raise ValidationError({'detail': 'That offer has just changed. Have another look.'})
         listing.sold, listing.buyer, listing.sold_price = True, offer.by, offer.amount
         listing.save(update_fields=['sold', 'buyer', 'sold_price'])
+        events.listing_sold(listing)
         return Response(status=204)
 
 
@@ -189,7 +206,7 @@ class CloseAuction(AuctionView):
         sell = request.data.get('sell')
         if not isinstance(sell, bool):
             raise ValidationError({'sell': 'Say whether to sell it.'})
-        auctions.close(auction, timezone.now(), sell)
+        auctions.close(auction, timezone.now(), sell, by_seller=True)
         return Response(status=204)
 
 
