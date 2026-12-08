@@ -1,0 +1,22 @@
+<!-- The same picture as public/logo.svg. Only the middle 72 units always show. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFC15E"
+        android:pathData="M25,50a29,29 0 1 1 58,0a29,29 0 1 1 -58,0z" />
+    <path
+        android:fillColor="#1F5A3A"
+        android:pathData="M0,98C17,95 18,70 31,68H77C90,70 91,95 108,98V108H0z" />
+    <path
+        android:fillColor="#FFF6E2"
+        android:pathData="M42.5,40a11.5,11.5 0 0 1 23,0z" />
+    <path
+        android:fillColor="#3B1906"
+        android:pathData="M37.7,39.5h32.6a0.7,0.7 0 0 1 0.7,0.7v1.6a0.7,0.7 0 0 1 -0.7,0.7h-32.6a0.7,0.7 0 0 1 -0.7,-0.7v-1.6a0.7,0.7 0 0 1 0.7,-0.7zM39.5,42h29v9h-29zM28.9,50.5h50.2a0.9,0.9 0 0 1 0.9,0.9v3.2a0.9,0.9 0 0 1 -0.9,0.9h-50.2a0.9,0.9 0 0 1 -0.9,-0.9v-3.2a0.9,0.9 0 0 1 0.9,-0.9zM31,55h3.4v12h-3.4zM39.52,55h3.4v12h-3.4zM48.04,55h3.4v12h-3.4zM56.56,55h3.4v12h-3.4zM65.08,55h3.4v12h-3.4zM73.6,55h3.4v12h-3.4zM28.9,66h50.2a0.9,0.9 0 0 1 0.9,0.9v1.2a0.9,0.9 0 0 1 -0.9,0.9h-50.2a0.9,0.9 0 0 1 -0.9,-0.9v-1.2a0.9,0.9 0 0 1 0.9,-0.9z" />
+    <path
+        android:fillColor="#FFF6E2"
+        android:pathData="M37.6,44.6h32.8a0.6,0.6 0 0 1 0.6,0.6v0.8a0.6,0.6 0 0 1 -0.6,0.6h-32.8a0.6,0.6 0 0 1 -0.6,-0.6v-0.8a0.6,0.6 0 0 1 0.6,-0.6z" />
+</vector>
