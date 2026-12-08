@@ -63,7 +63,7 @@ export default function ListingFormPage({ post }: { post?: Listing }) {
             {...field('description')}
           />
           <Typography variant="body2" color="text.secondary">
-            People who are logged in will see your name and email.
+            Anyone using the app will see your name and email, even without logging in.
           </Typography>
         </Form>
       )}

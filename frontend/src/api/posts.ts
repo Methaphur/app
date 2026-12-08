@@ -9,7 +9,7 @@ export interface Post {
   /** Hidden by a moderator. Only its owner ever sees it. */
   hidden: boolean;
   mine: boolean;
-  /** Missing from lists, and for anyone who isn't logged in. */
+  /** Who posted it. Missing from lists. */
   contact: { name: string; email: string } | null;
   description: string;
 }

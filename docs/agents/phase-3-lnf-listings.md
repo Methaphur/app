@@ -6,7 +6,7 @@ Both share `backend/app/posts.py`, `backend/app/photos.py` and `frontend/src/com
 
 ## Tasks
 
-- [x] **Both:** list, filter, search, post with photo, edit and delete own posts. Contact details only for logged-in users.
+- [x] **Both:** list, filter, search, post with photo, edit and delete own posts, and see who posted something.
 - [x] **Lost & Found:** lost or found, mark as claimed. Photo optional.
 - [x] **Listings:** price, condition, location, mark as sold. Photo required. `ListingType`, `Condition` and `Location` are tables, so seed them in a migration.
 - [x] **Photos:** check they are real images, limit their size, resize them, and strip metadata (phone photos carry GPS coordinates).
@@ -14,7 +14,7 @@ Both share `backend/app/posts.py`, `backend/app/photos.py` and `frontend/src/com
 
 ## How it works
 
-- Contact details are the owner's name and email. Only the page of a single post has them, never a list, so nobody can collect everyone's at once.
+- **Everyone sees the poster's name and email, even logged out.** The user decided this, so that people needn't log in to get their things back. They're on the page of a single post, not in lists.
 - Claimed and sold posts leave the list. Their owner finds them under "Yours".
 - A hidden post is seen only by its owner, who is told a moderator hid it and can't undo it. Its photo still opens for anyone who kept the address; deleting the post deletes the photo.
 - Deleting a user deletes their posts, since nobody could be contacted about them.
@@ -31,7 +31,7 @@ The old apps took a name and email typed into the form. Here a post belongs to t
 
 ## Done when
 
-- [x] Tests prove one user can't edit or delete another's post, and that logged-out visitors never receive contact details.
+- [x] Tests prove one user can't edit or delete another's post.
 - [ ] Posting from the APK with a camera photo works on a real phone.
 
 ## Still open

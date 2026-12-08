@@ -100,30 +100,22 @@ class PostTests:
 
     # --- Contact details ---
 
-    def test_logged_out_visitors_never_get_contact_details(self):
+    def test_everyone_sees_who_posted_it_even_logged_out(self):
         pk = self.make()
-        for path in ('', f'{pk}/', '?q=a', '?mine=1'):
-            with self.subTest(path):
-                response = self.request('get', path)
-                self.assertEqual(response.status_code, 200)
-                for secret in (b'owner@', b'Olive', b'niser.ac.in'):
-                    self.assertNotIn(secret, response.content)
-
-    def test_a_bad_token_gets_no_contact_details(self):
-        pk = self.make()
-        response = self.client.get(f'{self.path}{pk}/', headers={'authorization': 'Token wrong'})
-        self.assertEqual(response.status_code, 401)
-        self.assertNotIn(b'owner@', response.content)
-
-    def test_logged_in_people_get_contact_details(self):
-        pk = self.make()
-        post = self.request('get', f'{pk}/', user=self.other).json()
-        self.assertEqual(post['contact'], {'name': 'Olive Owner', 'email': 'owner@niser.ac.in'})
+        for user in (None, self.other, self.owner):
+            with self.subTest(user=user):
+                post = self.request('get', f'{pk}/', user=user).json()
+                self.assertEqual(post['contact'], {'name': 'Olive Owner', 'email': 'owner@niser.ac.in'})
 
     def test_lists_never_have_contact_details(self):
         self.make()
-        for query in ('', '?mine=1'):
-            self.assertNotIn(b'owner@', self.request('get', query, user=self.owner).content)
+        for user in (None, self.owner):
+            for query in ('', '?q=a', '?mine=1'):
+                with self.subTest(query, user=user):
+                    response = self.request('get', query, user=user)
+                    self.assertEqual(response.status_code, 200)
+                    for detail in (b'owner@', b'Olive', b'niser.ac.in'):
+                        self.assertNotIn(detail, response.content)
 
     # --- Changing and deleting ---
 
@@ -250,7 +242,9 @@ class PostTests:
         self.model.objects.update(hidden=True)
         for user in (None, self.other):
             self.assertEqual(self.listed(user=user), [])
-            self.assertEqual(self.request('get', f'{pk}/', user=user).status_code, 404)
+            response = self.request('get', f'{pk}/', user=user)
+            self.assertEqual(response.status_code, 404)
+            self.assertNotIn(b'owner@', response.content)
         self.assertEqual(self.listed(user=self.owner), [])
         self.assertEqual(self.listed('mine=1', self.owner), [pk])
         self.assertTrue(self.request('get', f'{pk}/', user=self.owner).json()['hidden'])

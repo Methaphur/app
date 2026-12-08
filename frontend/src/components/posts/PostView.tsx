@@ -1,12 +1,9 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
-import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Fragment, type ReactNode } from 'react';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { serverUrl } from '../../api/client';
 import type { Post, Section } from '../../api/posts';
 import OwnerActions from './OwnerActions';
@@ -54,32 +51,19 @@ export default function PostView({ section, post, title, subject, facts, contact
       <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{post.description}</Typography>
       {post.mine
         ? <OwnerActions section={section} id={post.id} finished={finished} finishedField={finishedField} />
-        : <Contact title={contactTitle} subject={subject} contact={post.contact} />}
+        : post.contact && <Contact title={contactTitle} subject={subject} contact={post.contact} />}
     </>
   );
 }
 
-function Contact({ title, subject, contact }: { title: string; subject: string; contact: Post['contact'] }) {
-  const { pathname } = useLocation();
+function Contact({ title, subject, contact }: { title: string; subject: string; contact: NonNullable<Post['contact']> }) {
   return (
     <Paper variant="outlined" component="section" sx={{ p: 2 }}>
       <Typography variant="h2" gutterBottom>{title}</Typography>
-      {contact ? (
-        <>
-          <Typography sx={{ overflowWrap: 'anywhere' }}>{contact.name}</Typography>
-          <Link
-            href={`mailto:${contact.email}?subject=${encodeURIComponent(subject)}`}
-            sx={{ overflowWrap: 'anywhere' }}
-          >
-            {contact.email}
-          </Link>
-        </>
-      ) : (
-        <Stack spacing={1.5} sx={{ alignItems: 'start' }}>
-          <Typography>Log in to see who posted this.</Typography>
-          <Button variant="contained" component={RouterLink} to="/login" state={{ from: pathname }}>Log in</Button>
-        </Stack>
-      )}
+      <Typography sx={{ overflowWrap: 'anywhere' }}>{contact.name}</Typography>
+      <Link href={`mailto:${contact.email}?subject=${encodeURIComponent(subject)}`} sx={{ overflowWrap: 'anywhere' }}>
+        {contact.email}
+      </Link>
     </Paper>
   );
 }

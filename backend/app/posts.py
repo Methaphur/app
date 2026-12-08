@@ -1,6 +1,6 @@
 """
-What Lost & Found and Listings share. Anyone can look at posts; only the owner
-can change or delete one, and only people who are logged in see how to reach them.
+What Lost & Found and Listings share. Anyone can look at posts and see how to
+reach whoever made them, without logging in. Only the owner can change or delete one.
 """
 
 from django.db import transaction
@@ -38,8 +38,7 @@ class PostSerializer(serializers.ModelSerializer):
 
     def get_contact(self, post):
         """Left out of lists, so that nobody can collect everyone's addresses at once."""
-        in_a_list = isinstance(self.parent, serializers.ListSerializer)
-        if in_a_list or not self.context['request'].user.is_authenticated:
+        if isinstance(self.parent, serializers.ListSerializer):
             return None
         return {'name': post.op.user.name, 'email': post.op.user.email}
 
