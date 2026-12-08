@@ -14,7 +14,7 @@
 
 ## The live archive (`sdgniser/arc`)
 
-Django 2.2, Postgres, Apache. Its code refers to `http://10.0.2.35/arc`. Tables are `main_*` and `authtools_user`. Its URLs are `/arc/s/<school>/`, `/arc/c/<code>/`, `/arc/c/<code>/<year>/<season>/` and `/arc/f/<source>/<file>`.
+Live at `http://10.26.152.71/arc/` (the `10.0.2.35` in its code is out of date). Django 2.2, Postgres, Apache on Debian. The user can log in to the server. Tables are `main_*` and `authtools_user`. Its URLs are `/arc/s/<school>/`, `/arc/c/<code>/`, `/arc/c/<code>/<year>/<season>/` and `/arc/f/<source>/<file>`.
 
 | In `arc` | Here |
 |---|---|
