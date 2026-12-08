@@ -1,9 +1,11 @@
 import { useAuthStore } from '../datastore/authStore';
 
 // The website and the server share an address. The Android app is told it.
-const SERVER = import.meta.env.VITE_SERVER_URL ?? '';
+const SERVER = (import.meta.env.VITE_SERVER_URL ?? '').replace(/\/+$/, '');
 
 const TIMEOUT_MS = 20_000;
+
+const UNREACHABLE = "Can't reach the server. Are you on the NISER network?";
 
 export class ApiError extends Error {
   /** 0 if the server couldn't be reached. */
@@ -53,11 +55,17 @@ export async function api<T = void>(method: string, path: string, data?: unknown
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
-    throw new ApiError(0, "Can't reach the server. Are you on the NISER network?");
+    throw new ApiError(0, UNREACHABLE);
   }
 
   if (response.ok) {
-    return (response.status === 204 ? undefined : await response.json()) as T;
+    if (response.status === 204) return undefined as T;
+    try {
+      return await response.json();
+    } catch {
+      // Something else answered, such as a Wi-Fi login page.
+      throw new ApiError(0, UNREACHABLE);
+    }
   }
   // The token has expired. Unless someone has logged in again meanwhile.
   if (response.status === 401 && token === useAuthStore.getState().session?.token) {
