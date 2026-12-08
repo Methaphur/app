@@ -1,12 +1,16 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import AppShell from './components/AppShell';
 import { RequireLogin } from './components/login';
+import EditPost from './components/posts/EditPost';
 import AddSemesterPage from './pages/archive/AddSemesterPage';
 import ArchivePage from './pages/archive/ArchivePage';
 import CoursePage from './pages/archive/CoursePage';
 import SemesterPage from './pages/archive/SemesterPage';
 import SuggestCoursePage from './pages/archive/SuggestCoursePage';
 import ComingSoon from './pages/ComingSoon';
+import LnfFormPage from './pages/lnf/LnfFormPage';
+import LnfItemPage from './pages/lnf/LnfItemPage';
+import LnfPage from './pages/lnf/LnfPage';
 import LoginPage from './pages/LoginPage';
 import MessPage from './pages/MessPage';
 import MorePage from './pages/MorePage';
@@ -25,8 +29,11 @@ export default function App() {
         <Route element={<RequireLogin />}>
           <Route path="/archive/suggest" element={<SuggestCoursePage />} />
           <Route path="/archive/:code/add" element={<AddSemesterPage />} />
+          <Route path="/lnf/new" element={<LnfFormPage />} />
+          <Route path="/lnf/:id/edit" element={<EditPost section="lnf" form={LnfFormPage} />} />
         </Route>
-        <Route path="/lnf" element={<ComingSoon title="Lost & Found" about="Report something you've lost, or return something you've found." />} />
+        <Route path="/lnf" element={<LnfPage />} />
+        <Route path="/lnf/:id" element={<LnfItemPage />} />
         <Route path="/listings" element={<ComingSoon title="Listings" about="Buy and sell things on campus." />} />
         <Route path="/more" element={<MorePage />} />
         <Route path="/login" element={<LoginPage />} />

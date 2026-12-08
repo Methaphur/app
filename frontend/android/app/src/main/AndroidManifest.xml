@@ -35,6 +35,13 @@
         </provider>
     </application>
 
+    <!-- Without this, Android hides the camera app from us. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

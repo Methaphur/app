@@ -1,0 +1,47 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ApiError } from '../../api/client';
+import { addPost, changePost, type Post, type Section } from '../../api/posts';
+import { useForm } from '../useForm';
+import type { Photo } from './PhotoField';
+import { useRefreshPosts } from './usePosts';
+
+interface Options<T> {
+  section: Section;
+  /** The post being edited, if it isn't a new one. */
+  post?: Post;
+  initial: T;
+  photoRequired: boolean;
+}
+
+/** The state of a form for adding or editing a post. */
+export function usePostForm<T extends Record<string, string>>({ section, post, initial, photoRequired }: Options<T>) {
+  const navigate = useNavigate();
+  const refresh = useRefreshPosts(section);
+  const [values, setValues] = useState(initial);
+  const [photo, setPhoto] = useState<Photo>(post?.photo ?? null);
+
+  const form = useForm(
+    async () => {
+      if (photoRequired && !photo) throw new ApiError(400, 'Add a photo first.', { photo: 'Add a photo.' });
+      // A path is the photo that's there already, so there's nothing to send.
+      const details = typeof photo === 'string' ? values : { ...values, photo };
+      const saved = await (post ? changePost(section, post.id, details) : addPost(section, details));
+      // Wait, so that the old version isn't what people see next.
+      await refresh();
+      navigate(`/${section}/${saved.id}`, { replace: true });
+    },
+    () => {},
+  );
+
+  return {
+    /** What a Field needs to edit one of the values. */
+    field: (name: keyof T & string) => ({
+      value: values[name],
+      onChange: (value: string) => setValues({ ...values, [name]: value }),
+      error: form.fields[name],
+    }),
+    photoField: { value: photo, onChange: setPhoto, error: form.fields.photo, optional: !photoRequired },
+    formProps: { onSubmit: form.submit, busy: form.busy, error: form.error, submitLabel: post ? 'Save' : 'Post' },
+  };
+}
