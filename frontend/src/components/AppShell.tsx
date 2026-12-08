@@ -13,7 +13,8 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 
 const SECTIONS = [
   { path: '/mess', label: 'Mess', icon: <MessIcon /> },
@@ -28,6 +29,13 @@ const RAIL_WIDTH = 232;
 /** Navigation along the bottom on phones, and down the side on bigger screens. */
 export default function AppShell() {
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+
+  // Start new pages at the top. Going back, the browser returns to where you were.
+  useEffect(() => {
+    if (navigationType !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
+
   const current = SECTIONS.find(({ path }) => pathname === path || pathname.startsWith(`${path}/`))?.path ?? null;
 
   return (
