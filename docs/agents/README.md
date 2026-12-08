@@ -9,6 +9,7 @@ Read this first, then the file for the current phase. Tick tasks off as they are
 | [2](phase-2-archive.md) | Archive and migration of the live one | Built, and rehearsed on real data; the final import is in phase 4 |
 | [3](phase-3-lnf-listings.md) | Lost & Found, Listings | Built; needs a phone test |
 | [5](phase-5-trading-notifications.md) | Offers, auctions, notifications | Built, before phase 4; needs a phone test |
+| [6](phase-6-careers.md) | Careers: internships, PhDs, conferences and their deadlines | Built, before phase 4; needs a phone test |
 | [4](phase-4-launch.md) | Deployment and switch-over | Next |
 
 The finished phases are on `main`. Do not merge or branch from `origin/dev`: it has conflict markers committed in it.

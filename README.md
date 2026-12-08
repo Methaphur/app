@@ -7,6 +7,7 @@ An app for students at the National Institute of Science Education and Research 
 - **Archive**: question papers and notes for each course.
 - **Lost and Found**: report and search for lost items.
 - **Listings**: buy and sell, with offers and auctions.
+- **Careers**: share internships, PhDs, conferences and more, and be reminded of their deadlines.
 - **Mess Menu**: see what the mess is serving.
 - **Notifications**: choose what to be told about.
 

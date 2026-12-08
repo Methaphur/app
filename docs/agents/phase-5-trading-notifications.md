@@ -25,7 +25,7 @@ Built before phase 4, the launch.
 - Changes to a listing lock its row first (`Locked` in `backend/listings/views.py`), so that two bids can't both win.
 - A listing is a sale or an auction from the start. An auction's `Listing.price` is its starting price.
 - `backend/notifications/events.py` says who is told about what. Views call it in the same transaction as the change.
-- Adding a kind of notification: `DEFAULT_LEVELS` and `CHANNELS` in `backend/notifications/models.py`, a function in `events.py`, `Kind` in `frontend/src/api/notifications.ts`, and a row in `SettingsPage.tsx`.
+- Adding a kind of notification (and if it leads to a new section, `Notification` and `send()`, `isAlertPath`, and the channels in `Alerts.java`): `DEFAULT_LEVELS` and `CHANNELS` in `backend/notifications/models.py`, a function in `events.py`, `Kind` in `frontend/src/api/notifications.ts`, and a row in `SettingsPage.tsx`.
 - **A phone has a token of its own** (`Device`), good only for fetching alerts, because it is sent unencrypted on any Wi-Fi the phone joins. It dies with the login.
 - The Java is in `Alerts.java`, `AlertWorker.java` and `AlertsPlugin.java`. The other half of the plugin is `frontend/src/native/alerts.ts`.
 
