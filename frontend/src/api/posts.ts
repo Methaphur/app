@@ -106,6 +106,10 @@ export const formatPrice = (rupees: number) => (rupees === 0 ? 'Free' : formatRu
 
 export const formatDay = (date: string) => new Date(date).toLocaleDateString('en-IN', { dateStyle: 'medium' });
 
+/** Such as "8 Dec, 9:21 am". */
+export const formatTime = (time: string) =>
+  new Date(time).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
 /** Today here, as a date input wants it. Not toISOString, which gives the day in London. */
 export function todayForInput(now = new Date()) {
   const pad = (n: number) => String(n).padStart(2, '0');

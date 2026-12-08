@@ -8,6 +8,7 @@ import LoadError from '../../components/LoadError';
 import PostView from '../../components/posts/PostView';
 import { usePost } from '../../components/posts/usePosts';
 import AuctionPanel from './AuctionPanel';
+import FollowButton from './FollowButton';
 import Offers from './Offers';
 
 const isOpenAuction = ({ auction }: Listing) => auction !== null && !auction.closed;
@@ -37,6 +38,7 @@ export default function ListingPage() {
           canFinish={!listing.auction}
           more={(
             <>
+              <FollowButton listing={listing} />
               <SaleNote listing={listing} />
               {listing.auction
                 ? <AuctionPanel listing={listing} auction={listing.auction} />

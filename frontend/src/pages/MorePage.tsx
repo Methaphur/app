@@ -1,3 +1,4 @@
+import GoIcon from '@mui/icons-material/ChevronRight';
 import OpenIcon from '@mui/icons-material/OpenInNew';
 import Button from '@mui/material/Button';
 import List from '@mui/material/List';
@@ -8,6 +9,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Link } from 'react-router-dom';
 import { logout } from '../api/auth';
+import { useUnread } from '../components/useUnread';
 import { useAuthStore } from '../datastore/authStore';
 
 const LINKS = [
@@ -17,6 +19,7 @@ const LINKS = [
 
 export default function MorePage() {
   const user = useAuthStore((state) => state.session?.user);
+  const unread = useUnread();
 
   return (
     <Stack spacing={4}>
@@ -26,6 +29,18 @@ export default function MorePage() {
             <Typography variant="h1" sx={{ overflowWrap: 'anywhere' }}>{user.name}</Typography>
             <Typography color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{user.email}</Typography>
           </div>
+          <Paper variant="outlined">
+            <List disablePadding>
+              <ListItemButton component={Link} to="/notifications" divider>
+                <ListItemText primary="Notifications" secondary={unread > 0 ? `${unread} new` : undefined} />
+                <GoIcon color="action" />
+              </ListItemButton>
+              <ListItemButton component={Link} to="/notifications/settings">
+                <ListItemText primary="Notification settings" />
+                <GoIcon color="action" />
+              </ListItemButton>
+            </List>
+          </Paper>
           <Button variant="outlined" onClick={logout} sx={{ alignSelf: 'start' }}>Log out</Button>
         </Stack>
       ) : (

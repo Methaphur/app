@@ -10,7 +10,7 @@ import Typography from '@mui/material/Typography';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../api/client';
-import { formatRupees, type Listing } from '../../api/posts';
+import { formatRupees, formatTime, type Listing } from '../../api/posts';
 import { formatTimeLeft, getBids, makeBid, type Auction, type Bid } from '../../api/trading';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import Form from '../../components/Form';
@@ -60,9 +60,6 @@ export default function AuctionPanel({ listing, auction }: Props) {
     </Paper>
   );
 }
-
-const formatTime = (time: string) =>
-  new Date(time).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 function TimeLeft({ auction }: { auction: Auction }) {
   const [now, setNow] = useState(Date.now);

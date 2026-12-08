@@ -16,6 +16,8 @@ import LnfPage from './pages/lnf/LnfPage';
 import LoginPage from './pages/LoginPage';
 import MessPage from './pages/MessPage';
 import MorePage from './pages/MorePage';
+import NotificationsPage from './pages/notifications/NotificationsPage';
+import SettingsPage from './pages/notifications/SettingsPage';
 import ResetPage from './pages/ResetPage';
 import SignupPage from './pages/SignupPage';
 
@@ -35,6 +37,8 @@ export default function App() {
           <Route path="/lnf/:id/edit" element={<EditPost section="lnf" form={LnfFormPage} />} />
           <Route path="/listings/new" element={<ListingFormPage />} />
           <Route path="/listings/:id/edit" element={<EditPost section="listings" form={ListingFormPage} />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/notifications/settings" element={<SettingsPage />} />
         </Route>
         <Route path="/lnf" element={<LnfPage />} />
         <Route path="/lnf/:id" element={<LnfItemPage />} />

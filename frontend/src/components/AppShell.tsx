@@ -3,6 +3,7 @@ import ListingsIcon from '@mui/icons-material/SellOutlined';
 import LnfIcon from '@mui/icons-material/TravelExploreOutlined';
 import MessIcon from '@mui/icons-material/RestaurantOutlined';
 import MoreIcon from '@mui/icons-material/PersonOutlined';
+import Badge from '@mui/material/Badge';
 import BottomNavigation from '@mui/material/BottomNavigation';
 import BottomNavigationAction from '@mui/material/BottomNavigationAction';
 import Box from '@mui/material/Box';
@@ -13,8 +14,9 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom';
+import { useUnread } from './useUnread';
 
 const SECTIONS = [
   { path: '/mess', label: 'Mess', icon: <MessIcon /> },
@@ -36,7 +38,12 @@ export default function AppShell() {
     if (navigationType !== 'POP') window.scrollTo(0, 0);
   }, [pathname, navigationType]);
 
-  const current = SECTIONS.find(({ path }) => pathname === path || pathname.startsWith(`${path}/`))?.path ?? null;
+  const unread = useUnread();
+  // Notifications are reached from "You".
+  const place = pathname.startsWith('/notifications') ? '/more' : pathname;
+  const current = SECTIONS.find(({ path }) => place === path || place.startsWith(`${path}/`))?.path ?? null;
+  const withBadge = (path: string, icon: ReactNode) =>
+    path === '/more' ? <Badge badgeContent={unread} max={9} color="error">{icon}</Badge> : icon;
 
   return (
     <Box sx={{ minHeight: '100dvh', pl: { md: `${RAIL_WIDTH}px` } }}>
@@ -67,7 +74,7 @@ export default function AppShell() {
               aria-current={path === current ? 'page' : undefined}
               sx={{ borderRadius: 2, mb: 0.5 }}
             >
-              <ListItemIcon sx={{ minWidth: 40, color: path === current ? 'primary.main' : undefined }}>{icon}</ListItemIcon>
+              <ListItemIcon sx={{ minWidth: 40, color: path === current ? 'primary.main' : undefined }}>{withBadge(path, icon)}</ListItemIcon>
               <ListItemText primary={label} />
             </ListItemButton>
           ))}
@@ -108,7 +115,7 @@ export default function AppShell() {
               to={path}
               value={path}
               label={label}
-              icon={icon}
+              icon={withBadge(path, icon)}
               aria-current={path === current ? 'page' : undefined}
               sx={{
                 minWidth: 0,
