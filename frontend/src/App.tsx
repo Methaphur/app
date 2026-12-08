@@ -7,7 +7,9 @@ import ArchivePage from './pages/archive/ArchivePage';
 import CoursePage from './pages/archive/CoursePage';
 import SemesterPage from './pages/archive/SemesterPage';
 import SuggestCoursePage from './pages/archive/SuggestCoursePage';
-import ComingSoon from './pages/ComingSoon';
+import ListingFormPage from './pages/listings/ListingFormPage';
+import ListingPage from './pages/listings/ListingPage';
+import ListingsPage from './pages/listings/ListingsPage';
 import LnfFormPage from './pages/lnf/LnfFormPage';
 import LnfItemPage from './pages/lnf/LnfItemPage';
 import LnfPage from './pages/lnf/LnfPage';
@@ -31,10 +33,13 @@ export default function App() {
           <Route path="/archive/:code/add" element={<AddSemesterPage />} />
           <Route path="/lnf/new" element={<LnfFormPage />} />
           <Route path="/lnf/:id/edit" element={<EditPost section="lnf" form={LnfFormPage} />} />
+          <Route path="/listings/new" element={<ListingFormPage />} />
+          <Route path="/listings/:id/edit" element={<EditPost section="listings" form={ListingFormPage} />} />
         </Route>
         <Route path="/lnf" element={<LnfPage />} />
         <Route path="/lnf/:id" element={<LnfItemPage />} />
-        <Route path="/listings" element={<ComingSoon title="Listings" about="Buy and sell things on campus." />} />
+        <Route path="/listings" element={<ListingsPage />} />
+        <Route path="/listings/:id" element={<ListingPage />} />
         <Route path="/more" element={<MorePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />

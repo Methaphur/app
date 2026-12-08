@@ -1,0 +1,38 @@
+import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import { formatDay, formatPrice } from '../../api/posts';
+import BackLink from '../../components/BackLink';
+import LoadError from '../../components/LoadError';
+import PostView from '../../components/posts/PostView';
+import { usePost } from '../../components/posts/usePosts';
+
+export default function ListingPage() {
+  const { post: listing, error, refetch } = usePost('listings');
+  return (
+    <Stack spacing={2.5}>
+      <BackLink to="/listings">Listings</BackLink>
+      {error && <LoadError message={error} onRetry={refetch} />}
+      {!listing && !error && <Skeleton variant="rounded" height={320} />}
+      {listing && (
+        <PostView
+          section="listings"
+          post={listing}
+          title={listing.title}
+          subject={listing.title}
+          facts={{
+            Condition: listing.condition,
+            Where: listing.location,
+            Category: listing.category,
+            Posted: formatDay(listing.created),
+          }}
+          contactTitle="Contact the seller"
+          finished={listing.sold}
+          finishedField="sold"
+        >
+          <Typography color="primary" sx={{ fontSize: '1.375rem', fontWeight: 700 }}>{formatPrice(listing.price)}</Typography>
+        </PostView>
+      )}
+    </Stack>
+  );
+}
