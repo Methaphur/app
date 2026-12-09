@@ -25,10 +25,12 @@ import SettingsPage from './pages/notifications/SettingsPage';
 import ResetPage from './pages/ResetPage';
 import SignupPage from './pages/SignupPage';
 import { HAS_ALERTS } from './native/alerts';
+import NavTracker from './navigation/NavTracker';
 
 export default function App() {
   return (
     <>
+      <NavTracker />
       {HAS_ALERTS && <AlertManager />}
       <Routes>
         <Route element={<AppShell />}>

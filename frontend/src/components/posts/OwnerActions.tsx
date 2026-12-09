@@ -4,8 +4,9 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { changePost, deletePost, type Section } from '../../api/posts';
+import { useGoBack } from '../../navigation/navStore';
 import ConfirmDialog from '../ConfirmDialog';
 import { useRefreshPosts } from './usePosts';
 
@@ -19,7 +20,7 @@ interface Props {
 }
 
 export default function OwnerActions({ section, id, finished, finishedField, canFinish }: Props) {
-  const navigate = useNavigate();
+  const goBack = useGoBack();
   const refresh = useRefreshPosts(section);
   const [confirming, setConfirming] = useState(false);
 
@@ -30,7 +31,7 @@ export default function OwnerActions({ section, id, finished, finishedField, can
   const remove = useMutation({
     mutationFn: () => deletePost(section, id),
     onSuccess: () => {
-      navigate(`/${section}`, { replace: true });
+      goBack(`/${section}`);
       refresh();
     },
   });

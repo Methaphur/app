@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useGoBack } from '../../navigation/navStore';
 import { ApiError } from '../../api/client';
 import { addPost, changePost, type Details, type Post, type Section } from '../../api/posts';
 import { useForm } from '../useForm';
@@ -19,6 +20,7 @@ interface Options<T> {
 /** The state of a form for adding or editing a post. */
 export function usePostForm<T extends Record<string, string>>({ section, post, initial, photoRequired, prepare }: Options<T>) {
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const refresh = useRefreshPosts(section);
   const [values, setValues] = useState(initial);
   const [photo, setPhoto] = useState<Photo>(post?.photo ?? null);
@@ -32,7 +34,9 @@ export function usePostForm<T extends Record<string, string>>({ section, post, i
       const saved = await (post ? changePost(section, post.id, details) : addPost(section, details));
       // Wait, so that the old version isn't what people see next.
       await refresh();
-      navigate(`/${section}/${saved.id}`, { replace: true });
+      // An edit goes back to the post, so that it isn't in the history twice.
+      if (post) goBack(`/${section}/${saved.id}`);
+      else navigate(`/${section}/${saved.id}`, { replace: true });
     },
     () => {},
   );
