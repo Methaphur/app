@@ -58,7 +58,26 @@ class BrowseTests(ArchiveTestCase):
         make_course('M999', appr=False)
         data = self.request('get', 'courses/').json()
         self.assertEqual(data['schools'], [{'abbr': 'SMS', 'name': 'School of Mathematical Sciences'}])
-        self.assertEqual(data['courses'], [{'code': 'M101', 'name': 'Mathematics I', 'school': 'SMS', 'files': 1}])
+        self.assertEqual(data['courses'], [
+            {'code': 'M101', 'formerly': '', 'name': 'Mathematics I', 'school': 'SMS', 'files': 1},
+        ])
+
+    def test_a_renumbered_course_is_found_by_its_old_code_too(self):
+        Course.objects.filter(pk=self.course.pk).update(code='MAT101', old_code='M101')
+        [summary] = self.request('get', 'courses/').json()['courses']
+        self.assertEqual((summary['code'], summary['formerly']), ('MAT101', 'M101'))
+        for code in ('MAT101', 'm101'):
+            with self.subTest(code):
+                data = self.request('get', f'courses/{code}/').json()
+                self.assertEqual((data['code'], data['formerly']), ('MAT101', 'M101'))
+        data = {'sem': 'SP', 'year': 2025, 'instructor': 'Someone'}
+        self.assertEqual(self.request('post', 'courses/m101/semesters/', data, self.user).status_code, 204)
+        self.assertTrue(Itr.objects.filter(course=self.course, sem='SP', year='2025').exists())
+
+    def test_a_new_code_wins_over_an_old_one(self):
+        make_course('P101', name='Physics I', old_code='M101')
+        Course.objects.filter(pk=self.course.pk).update(code='M101')
+        self.assertEqual(self.request('get', 'courses/M101/').json()['name'], 'Mathematics I')
 
     def test_course_lists_semesters_newest_first(self):
         make_itr(self.course, year='0000', inst='Unknown')
@@ -172,6 +191,11 @@ class SuggestTests(ArchiveTestCase):
         self.assertEqual((course.appr, course.op), (False, self.user.profile))
         self.assertEqual(mail.outbox[0].to, ['mod@niser.ac.in'])
         self.assertIn('already suggested', self.request('post', 'courses/', data, self.user).json()['code'][0])
+
+    def test_cannot_suggest_a_course_under_its_old_code(self):
+        Course.objects.filter(pk=self.course.pk).update(code='MAT101', old_code='M101')
+        data = {'code': 'm101', 'name': 'Mathematics I', 'school': 'SMS'}
+        self.assertIn('already here', self.request('post', 'courses/', data, self.user).json()['code'][0])
 
     def test_course_mistakes(self):
         for field, value in (('code', 'm101'), ('code', 'Maths'), ('code', 'M1'), ('school', 'XYZ'), ('name', '')):

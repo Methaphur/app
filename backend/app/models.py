@@ -141,12 +141,22 @@ class Batch(models.Model):
 class Course(models.Model):
     op = models.ForeignKey("Profile", on_delete=models.SET_NULL, null=True, blank=True)  # person who suggested the opening of the course
     code    = models.CharField('Code', max_length=6, unique=True)  # 4-6 digit course code
+    # NISER renumbered its courses for the 2024 batch on (P303 became PHY303).
+    # The old code still finds the course, as people and old links use it.
+    old_code = models.CharField('Old code', max_length=6, blank=True, default='', db_index=True)
     name    = models.CharField('Name', max_length=128)  # name of the course (can contain spaces)
     school  = models.ForeignKey(School, on_delete=models.CASCADE)  # school in which the course is offered
     appr = models.BooleanField(default=False)  # approval status of the course
 
     def __str__(self):
         return (self.code.upper() + ' - ' + self.name)
+
+    @staticmethod
+    def find(courses, code):
+        """The course with this code, or else the one that used to have it."""
+        if not code:
+            return None
+        return courses.filter(code__iexact=code).first() or courses.filter(old_code__iexact=code).first()
 
 class Profile(models.Model):
 

@@ -77,7 +77,7 @@ export default function ArchivePage() {
       {found && found.length > 0 && (
         <Paper variant="outlined">
           <List disablePadding>
-            {found.map(({ code, name, files }, index) => (
+            {found.map(({ code, formerly, name, files }, index) => (
               <ListItemButton
                 key={code}
                 component={Link}
@@ -86,7 +86,10 @@ export default function ArchivePage() {
               >
                 <ListItemText
                   primary={<><strong>{code}</strong> {name}</>}
-                  secondary={files === 0 ? 'No files yet' : files === 1 ? '1 file' : `${files} files`}
+                  secondary={[
+                    files === 0 ? 'No files yet' : files === 1 ? '1 file' : `${files} files`,
+                    formerly && `Formerly ${formerly}`,
+                  ].filter(Boolean).join(' · ')}
                 />
               </ListItemButton>
             ))}

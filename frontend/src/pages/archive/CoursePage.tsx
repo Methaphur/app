@@ -21,7 +21,9 @@ export default function CoursePage() {
         <>
           <div>
             <Typography variant="h1">{course.code} {course.name}</Typography>
-            <Typography color="text.secondary">{course.school}</Typography>
+            <Typography color="text.secondary">
+              {[course.school, course.formerly && `Formerly ${course.formerly}`].filter(Boolean).join(' · ')}
+            </Typography>
           </div>
 
           {course.semesters.length === 0 && <Typography>Nobody has added anything for this course yet.</Typography>}

@@ -7,6 +7,8 @@ export interface School {
 
 export interface CourseSummary {
   code: string;
+  /** Its code before NISER renumbered its courses, or "". */
+  formerly: string;
   name: string;
   /** The school's abbreviation. */
   school: string;
@@ -33,6 +35,8 @@ export interface Semester {
 
 export interface Course {
   code: string;
+  /** Its code before NISER renumbered its courses, or "". */
+  formerly: string;
   name: string;
   school: string;
   semesters: Semester[];
@@ -105,11 +109,11 @@ export const reportFile = (id: number, details: ReportDetails) =>
 export const reportComment = (id: number, details: ReportDetails) =>
   api('POST', `archive/comments/${id}/report/`, details);
 
-/** Courses that have every word of the search in their code, name or school. */
+/** Courses that have every word of the search in their code, old code, name or school. */
 export function searchCourses(courses: CourseSummary[], search: string, school: string) {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   return courses.filter((each) => {
-    const text = `${each.code} ${each.name} ${each.school}`.toLowerCase();
+    const text = `${each.code} ${each.formerly} ${each.name} ${each.school}`.toLowerCase();
     return (!school || each.school === school) && words.every((word) => text.includes(word));
   });
 }

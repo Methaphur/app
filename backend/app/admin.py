@@ -36,10 +36,10 @@ class UserAdmin(BaseUserAdmin):
 
 @admin.register(Course)
 class CourseAdmin(admin.ModelAdmin):
-    list_display = ('code', 'name', 'school', 'appr')
+    list_display = ('code', 'old_code', 'name', 'school', 'appr')
     list_editable = ('appr',)
     list_filter = ('appr', 'school')
-    search_fields = ('code', 'name')
+    search_fields = ('code', 'old_code', 'name')
 
 
 @admin.register(Profile)

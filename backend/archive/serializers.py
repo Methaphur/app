@@ -22,7 +22,7 @@ class CourseSerializer(serializers.ModelSerializer):
         fields = ['code', 'name', 'school']
 
     def validate_code(self, code):
-        existing = Course.objects.filter(code__iexact=code).first()
+        existing = Course.find(Course.objects, code)
         if existing:
             raise serializers.ValidationError(
                 'That course is already here.' if existing.appr

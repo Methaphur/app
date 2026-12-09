@@ -14,7 +14,8 @@ export function useCourse() {
   const notFound = error instanceof ApiError && error.status === 404;
   return {
     course: data,
-    path: `/archive/${encodeURIComponent(code)}`,
+    // Its current code, even if the address has the one it had before NISER renumbered its courses.
+    path: `/archive/${encodeURIComponent(data?.code ?? code)}`,
     error: data || !error ? null : notFound ? "That course isn't in the archive." : error.message,
     refetch,
   };

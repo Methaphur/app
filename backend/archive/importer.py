@@ -133,7 +133,8 @@ class Importer:
         return profile, True
 
     def import_course(self, row):
-        course = Course.objects.filter(code__iexact=row['code']).first()
+        # Matches a course that has since been given a new code, too.
+        course = Course.find(Course.objects, row['code'])
         if course:
             return course, False
         owner = self.users.get(row['op_id'])

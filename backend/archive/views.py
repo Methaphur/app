@@ -10,7 +10,7 @@ from urllib.parse import quote
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Prefetch, Q
-from django.http import FileResponse, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils.http import content_disposition_header
 from django.utils.text import slugify
@@ -32,6 +32,14 @@ from .uploads import INLINE_TYPES, extension
 
 def visible_courses():
     return Course.objects.filter(appr=True)
+
+
+def visible_course(code, courses=None):
+    """By its code, or by the code it had before NISER renumbered its courses."""
+    course = Course.find(courses if courses is not None else visible_courses(), code)
+    if course is None:
+        raise Http404
+    return course
 
 
 def visible_itrs():
@@ -108,7 +116,7 @@ class CourseList(ArchiveView):
         return Response({
             'schools': list(School.objects.order_by('name').values('abbr', 'name')),
             'courses': [
-                {'code': c.code, 'name': c.name, 'school': c.school.abbr, 'files': c.files}
+                {'code': c.code, 'formerly': c.old_code, 'name': c.name, 'school': c.school.abbr, 'files': c.files}
                 for c in courses
             ],
         })
@@ -124,7 +132,7 @@ class CourseList(ArchiveView):
 
 class CourseDetail(ArchiveView):
     def get(self, request, code):
-        course = get_object_or_404(visible_courses().select_related('school'), code__iexact=code)
+        course = visible_course(code, visible_courses().select_related('school'))
         itrs = sorted(
             course.itr_set.filter(appr=True).select_related('course').prefetch_related(
                 Prefetch('item_set', Item.objects.select_related('itr__course').order_by('name', 'pk')),
@@ -135,6 +143,7 @@ class CourseDetail(ArchiveView):
         )
         return Response({
             'code': course.code,
+            'formerly': course.old_code,
             'name': course.name,
             'school': course.school.name,
             'semesters': [describe_itr(itr) for itr in itrs],
@@ -166,7 +175,7 @@ def download(request, pk, name):
 
 class ItrList(ArchiveView):
     def post(self, request, code):
-        course = get_object_or_404(visible_courses(), code__iexact=code)
+        course = visible_course(code)
         data = self.validated(ItrSerializer, course=course).validated_data
         try:
             with transaction.atomic():

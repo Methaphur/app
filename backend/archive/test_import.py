@@ -124,6 +124,13 @@ class ImportTests(TestCase):
         self.assertIsNotNone(authenticate(email='someone@gmail.com', password='new-password'))
         self.assertEqual(Item.objects.get().name, 'Midsem (corrected)')
 
+    def test_running_again_after_courses_are_renumbered_adds_no_copies(self):
+        self.run_import()
+        Course.objects.filter(code='M101').update(code='MAT101', old_code='M101')
+        again = self.run_import()
+        self.assertEqual(again.added['courses'], 0)
+        self.assertEqual(Course.objects.filter(code__in=['M101', 'MAT101']).count(), 1)
+
     def test_running_again_adds_what_is_new(self):
         self.run_import()
         # Someone joined here meanwhile and took an ID that the old archive also uses.
