@@ -58,6 +58,6 @@ APK (Capacitor) ────┘                           ├─ /api/    Django
 
 - Plain HTTP: passwords cross the LAN unencrypted, and browsers disable service workers, install prompts and push. Alerts in the APK can also be read, or faked, by whoever runs the Wi-Fi.
 - Alerts need the APK and campus Wi-Fi. iPhones and browsers only get the notifications page.
-- The server address is built into the APK, so a new IP means a new APK.
+- The server address is built into the APK, so a new IP means a new APK, until apps can follow a move. That's planned in [phase 4](phase-4-launch.md#moving-the-server).
 - `arc` is AGPL-3.0 and its models are reused here, so this repo should adopt AGPL-3.0. The user has not decided yet.
 - Not in v1: iOS app, archive recommendations, old reports, Discord posts, timetable.
