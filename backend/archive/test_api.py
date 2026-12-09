@@ -94,6 +94,11 @@ class BrowseTests(ArchiveTestCase):
         [file] = self.request('get', 'courses/M101/').json()['semesters'][0]['files']
         self.assertIsNone(file['size'])
         self.assertEqual(file['description'], '')
+
+    def test_an_imported_file_shows_its_note_but_not_its_old_name(self):
+        make_item(self.itr, desc='Also P704.\n\nImported from p304&p704_midsem_.pdf')
+        [file] = self.request('get', 'courses/M101/').json()['semesters'][0]['files']
+        self.assertEqual(file['description'], 'Also P704.')
         self.assertEqual(self.client.get(file['url']).status_code, 404)
 
     def test_unapproved_things_are_hidden(self):

@@ -5,6 +5,7 @@ New courses and semesters wait for a moderator, so that typos don't become
 permanent. Files appear at once and can be reported.
 """
 
+import re
 from urllib.parse import quote
 
 from django.conf import settings
@@ -81,8 +82,8 @@ def describe_file(item):
         size = item.fl.size
     except OSError:
         size = None
-    # A bulk import noted each file's old name, which means nothing to readers.
-    description = '' if item.desc.startswith('Imported from ') else item.desc
+    # Imports note each file's old name last, which means nothing to readers.
+    description = re.sub(r'(?:^|\n\n)Imported from [^\n]*$', '', item.desc).strip()
     return {
         'id': item.pk,
         'name': item.name,
