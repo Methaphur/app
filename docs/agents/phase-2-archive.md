@@ -54,8 +54,41 @@ The network is `app_default` because the project folder is called `app`. The dum
 - Two items have no file: "EndSem" in M208, Spring 2026 (`ThinOldFrog.jpg`) and "MidSem" in M302, Fall 2025 (`FarRichRat.jpg`). There may be copies in `Projects/archive/Backup/media` on the server.
 - 10 active accounts have addresses outside NISER. They keep working, though new ones can't sign up.
 
+## Recovered files and new course codes
+
+The old archive's disk failed. Someone sorted the recovered PDFs by course, and 852 of them became its bulk import. The whole recovered folder (`~/Downloads/SDG_NISER`, 1,411 files) was compared with the archive on 2026-12-09:
+
+- 846 of the 852 are in it byte for byte. Six of the archive's own files aren't in the folder.
+- The bulk import skipped every cross-listed name (`p304&p704_…`), the JPGs, the DOCX files and the CS folder.
+- `unknown_files` (306 files) had no course in their names. Claude proposed one for each from its content, by text or OCR.
+
+**Two sheets**, outside the repo in `~/arc-data/recovery/`, with a README on how to review them:
+
+| Sheet | What | State on 2026-12-09 |
+|---|---|---|
+| `courses.csv` | Old code to new code, from `~/Documents/NISER Docs/…2024batch…Syllabus.pdf`, matched by name | 103 to re-code, 10 to keep (no new equivalent, such as P304), 23 new, 6 whose files go into another course |
+| `manifest.csv` | One row per distinct file: `include`, course, name, semester, year, note | 197 yes, 304 to check, 883 no (already in the archive, near-copies, `desktop.ini`) |
+
+**Waiting for the user's review.** The rows marked `check` need a person, and so do the medium and low course matches.
+
+**Then, in this order**, with a dry run first each time. Mount the sheets and the folder read-only:
+
+```bash
+docker compose run --rm -v ~/arc-data/recovery:/sheets:ro backend python manage.py recode_courses /sheets/courses.csv --dry-run
+docker compose run --rm -v ~/arc-data/recovery:/sheets:ro -v ~/Downloads/SDG_NISER:/recovered:ro \
+  backend python manage.py import_files /sheets/manifest.csv /recovered --dry-run
+```
+
+- **`recode_courses`:** gives a course its new code and keeps the old one in `Course.old_code`. It never merges two courses.
+- **`import_files`:** follows the upload rules. It skips any file already here byte for byte, and finds courses by either code. The 69 MB novel needs `--allow-large`.
+- **Running again:** both are safe to run again, which is how they're run at the switch-over.
+- **Rehearsed on 2026-12-09** on a throwaway stack loaded with the real dump: 103 courses re-coded, 197 files added, and a second run of each changed nothing.
+- **Pages and search:** a course opens at `/archive/<old code>` too. Search finds it by either code, and the page shows "Formerly P303".
+- **Before the real run on 8080:** back up its database and media.
+
 ## Still open
 
 - [ ] An old account logs in with its old password. Tested with a made-up account; needs a real person.
 - [ ] Files open from the APK on a real phone.
 - [ ] `MODERATOR_EMAILS` in `.env`, so that someone hears about reports and suggestions.
+- [ ] Review the two recovery sheets, then re-code the courses and import the recovered files on 8080 (above).

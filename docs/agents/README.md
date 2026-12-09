@@ -25,6 +25,7 @@ One app for NISER students that combines four separate projects: the question pa
 - **Archive:** migrate the live archive into this app.
 - **Hosting:** NISER LAN only, on a plain IP over HTTP.
 - **Login:** email and password.
+- **Course codes:** the archive uses NISER's 2024 codes (P303 is PHY303). Each course keeps its old code, so it can still be found by it. See [phase 2](phase-2-archive.md#recovered-files-and-new-course-codes).
 
 ## Architecture
 

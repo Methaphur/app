@@ -11,7 +11,7 @@ Every step here touches a live service. Confirm each one with the user.
 - [ ] Nightly backups of the database and media, kept on another machine. **Test a restore.** The steps are in the [main README](../../README.md#8-back-it-up-every-night), and worked on a throwaway stack.
 - [ ] Create admin accounts and agree who moderates.
 - [ ] Sign the APK and offer it for download from the site. The signing key must be backed up and never committed: without it, installed apps can't be updated.
-- [ ] **Switch over:** make the old archive read-only, take a fresh dump, run the final import ([how](phase-2-archive.md)), redirect `/arc/` URLs to this app.
+- [ ] **Switch over:** make the old archive read-only, take a fresh dump, run the final import ([how](phase-2-archive.md)), redirect `/arc/` URLs to this app. Then run `recode_courses` and `import_files` again with the reviewed sheets ([how](phase-2-archive.md#recovered-files-and-new-course-codes)). Both add only what's missing. Old `/arc/c/<code>/` links can point at `/archive/<code>`, which still opens a course under its old code.
 - [ ] Keep the old archive intact for a semester as the rollback.
 
 ## Moving the server
