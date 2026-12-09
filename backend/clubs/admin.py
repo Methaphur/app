@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.utils.html import format_html
 
-from .models import Club, Period, Venue
+from .models import Club, Event, Period, Venue
 
 
 @admin.register(Club)
@@ -30,3 +30,24 @@ class PeriodAdmin(admin.ModelAdmin):
     list_display = ('name', 'kind', 'first_day', 'last_day')
     list_filter = ('kind',)
     date_hierarchy = 'first_day'
+
+
+@admin.register(Event)
+class EventAdmin(admin.ModelAdmin):
+    """For moderating events. Managers make them in the app, which checks the posters."""
+
+    list_display = ('title', 'club', 'start', 'venue', 'cancelled', 'hidden')
+    list_editable = ('hidden',)
+    list_filter = ('hidden', 'cancelled', 'category', 'club')
+    list_select_related = ('club', 'venue')
+    search_fields = ('title', 'description', 'club__name')
+    date_hierarchy = 'start'
+    # Changing when it is has to tell people, which the app does.
+    readonly_fields = ('club', 'start', 'end', 'series', 'poster', 'preview', 'created')
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.display(description='')
+    def preview(self, event):
+        return format_html('<img src="{}" style="max-width: 320px">', event.poster.url) if event.poster else ''
