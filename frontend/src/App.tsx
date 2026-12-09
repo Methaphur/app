@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import AlertManager from './components/AlertManager';
 import AppShell from './components/AppShell';
+import BackButton from './components/BackButton';
 import { RequireLogin } from './components/login';
 import EditPost from './components/posts/EditPost';
 import AddSemesterPage from './pages/archive/AddSemesterPage';
@@ -32,6 +33,7 @@ export default function App() {
     <>
       <NavTracker />
       {HAS_ALERTS && <AlertManager />}
+      {HAS_ALERTS && <BackButton />}
       <Routes>
         <Route element={<AppShell />}>
           <Route path="/" element={<Navigate to="/mess" replace />} />

@@ -11,6 +11,7 @@ import { ApiError } from '../../api/client';
 import { Field } from '../../components/Fields';
 import Form from '../../components/Form';
 import { useForm } from '../../components/useForm';
+import { useBackHandler } from '../../navigation/back';
 
 const NAMES = ['Midsem', 'Endsem', 'Quiz 1', 'Quiz 2', 'Assignment 1', 'Notes', 'Slides', 'Textbook'];
 
@@ -36,6 +37,11 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
       onUploaded();
     },
   );
+
+  // Not while it's sending, as Cancel isn't either.
+  useBackHandler(open, () => {
+    if (!form.busy) setOpen(false);
+  });
 
   if (!open) {
     return (
