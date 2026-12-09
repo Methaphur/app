@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'app',
     'archive',
     'careers',
+    'clubs',
     'lnf',
     'listings',
     'notifications',

@@ -19,6 +19,7 @@ urlpatterns = [
     path('api/auth/me/', auth.Me.as_view()),
     path('api/archive/', include('archive.urls')),
     path('api/careers/', include('careers.urls')),
+    path('api/events/', include('clubs.urls')),
     path('api/lnf/', include('lnf.urls')),
     path('api/listings/', include('listings.urls')),
     path('api/notifications/', include('notifications.urls')),
