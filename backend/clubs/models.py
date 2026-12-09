@@ -116,6 +116,8 @@ class Event(models.Model):
     hidden = models.BooleanField(default=False, help_text="Hides it from everyone but its club's managers.")
     # Tells calendar apps that it has changed.
     sequence = models.PositiveIntegerField(default=0, editable=False)
+    # When to next remind those interested. Whatever changes `start` must set it again.
+    remind_at = models.DateTimeField(null=True, blank=True, db_index=True, editable=False)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False, related_name='+',
     )

@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 
 from app.throttling import ContributionThrottle
 from careers import reminders
+from clubs import reminders as club_reminders
 from listings import auctions
 from listings.models import Listing
 
@@ -32,6 +33,7 @@ def catch_up():
     """Does what's due, as nothing runs in the background. Call it before looking for notifications."""
     auctions.settle()
     reminders.send_due()
+    club_reminders.send_due()
 
 
 class NotificationThrottle(ContributionThrottle):

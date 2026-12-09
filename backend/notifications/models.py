@@ -19,6 +19,11 @@ DEFAULT_LEVELS = {
     'new_listing': OFF,
     'new_lnf': OFF,
     'new_opportunity': OFF,
+    'new_event': OFF,
+    # About the clubs you've subscribed to, and events you're interested in.
+    'club_event': PHONE,
+    'event_changed': PHONE,
+    'event_soon': PHONE,
     # About what you've saved in Careers.
     'deadline': PHONE,
     # About what you're selling.
@@ -38,6 +43,10 @@ CHANNELS = {
     'new_lnf': 'lnf',
     'new_opportunity': 'careers',
     'deadline': 'careers',
+    'new_event': 'events',
+    'club_event': 'events',
+    'event_changed': 'events',
+    'event_soon': 'events',
     'offer': 'selling',
     'bid': 'selling',
     'auction_over': 'selling',
@@ -109,7 +118,10 @@ class Preferences(models.Model):
 class NotificationManager(models.Manager):
     def visible(self):
         """Leaves out those about a post that a moderator has hidden."""
-        return self.exclude(listing__hidden=True).exclude(item__hidden=True).exclude(opportunity__hidden=True)
+        return (
+            self.exclude(listing__hidden=True).exclude(item__hidden=True).exclude(opportunity__hidden=True)
+            .exclude(event__hidden=True).exclude(event__club__hidden=True)
+        )
 
 
 class Notification(models.Model):
@@ -121,6 +133,7 @@ class Notification(models.Model):
     listing = models.ForeignKey('listings.Listing', on_delete=models.CASCADE, null=True, blank=True)
     item = models.ForeignKey('lnf.Item', on_delete=models.CASCADE, null=True, blank=True)
     opportunity = models.ForeignKey('careers.Opportunity', on_delete=models.CASCADE, null=True, blank=True)
+    event = models.ForeignKey('clubs.Event', on_delete=models.CASCADE, null=True, blank=True)
     # Whether to show it on the phone.
     alert = models.BooleanField()
     read = models.BooleanField(default=False)
@@ -141,7 +154,9 @@ class Notification(models.Model):
             return f'/listings/{self.listing_id}'
         if self.item_id:
             return f'/lnf/{self.item_id}'
-        return f'/careers/{self.opportunity_id}' if self.opportunity_id else '/notifications'
+        if self.opportunity_id:
+            return f'/careers/{self.opportunity_id}'
+        return f'/events/{self.event_id}' if self.event_id else '/notifications'
 
 
 class Follow(models.Model):

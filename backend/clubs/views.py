@@ -15,8 +15,11 @@ from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnl
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from notifications import events as tell
+
 from .ics import calendar
 from .models import Club, Event, Interest, Period, Subscription, Venue, drop_file
+from .reminders import remind_at
 from .permissions import EventThrottle, FollowThrottle, ManagesOrReadOnly
 from .serializers import (
     ClashQuerySerializer, ClashSerializer, ClubSerializer, EventSerializer, OnSerializer, PeriodSerializer,
@@ -188,6 +191,7 @@ class EventList(EventView, generics.ListCreateAPIView):
     @transaction.atomic
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
+        tell.new_event(serializer.instance, self.request.user.pk)
 
 
 class EventDetail(EventView, generics.RetrieveUpdateAPIView):
@@ -208,24 +212,33 @@ class EventDetail(EventView, generics.RetrieveUpdateAPIView):
         news = before != {field: getattr(event, field) for field in NEWS}
         if news:
             event.sequence += 1
-            event.save(update_fields=['sequence'])
+            event.remind_at = remind_at(event.start)
+            event.save(update_fields=['sequence', 'remind_at'])
+        rest = []
         if self.request.query_params.get('scope') == 'upcoming' and event.series_id:
-            self.change_rest(event, before, serializer.validated_data, news)
+            rest = self.change_rest(event, before, serializer.validated_data, news)
         if old_poster.name != event.poster.name:
             drop_file(old_poster, Event, 'poster')
+        if news:
+            tell.event_changed(event, self.request.user.pk, before['cancelled'], rest)
 
     def change_rest(self, event, before, changes, news):
-        """Makes the same change to the rest of the series, moving each by as much as this one moved."""
+        """
+        Makes the same change to the rest of the series, moving each by as much
+        as this one moved. Gives the events it changed.
+        """
         moved_start, moved_end = event.start - before['start'], event.end - before['end']
-        rest = Event.objects.filter(series=event.series_id, start__gt=before['start'], end__gt=timezone.now())
-        for other in rest.exclude(pk=event.pk):
+        rest = list(Event.objects.filter(series=event.series_id, start__gt=before['start'], end__gt=timezone.now()).exclude(pk=event.pk))
+        for other in rest:
             for field, value in changes.items():
                 if field not in ('start', 'end', 'club'):
                     setattr(other, field, event.poster.name if field == 'poster' else value)
             other.start += moved_start
             other.end += moved_end
             other.sequence += news
+            other.remind_at = remind_at(other.start) if news else other.remind_at
             other.save()
+        return rest
 
 
 class Interested(EventView):

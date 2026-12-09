@@ -10,6 +10,8 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
+from clubs.models import Interest
+
 from .models import APP, OFF, PHONE, Follow, Notification, Preferences
 
 KEPT_FOR = timedelta(days=30)
@@ -25,7 +27,7 @@ def rupees(amount):
     return f'₹{tail}'
 
 
-def send(kind, users, title, body, *, listing=None, item=None, opportunity=None, wants=lambda preferences: True):
+def send(kind, users, title, body, *, listing=None, item=None, opportunity=None, event=None, wants=lambda preferences: True):
     """`users` are ids. Tells those of them who want to know."""
     users = get_user_model().objects.filter(pk__in=users, is_active=True)
     users = users.select_related('preferences').prefetch_related('preferences__listing_categories')
@@ -36,7 +38,7 @@ def send(kind, users, title, body, *, listing=None, item=None, opportunity=None,
         if level != OFF and wants(preferences):
             notifications.append(Notification(
                 user=user, kind=kind, title=title[:255], body=body[:500],
-                listing=listing, item=item, opportunity=opportunity, alert=level == PHONE,
+                listing=listing, item=item, opportunity=opportunity, event=event, alert=level == PHONE,
             ))
     Notification.objects.bulk_create(notifications)
     Notification.objects.filter(created__lt=timezone.now() - KEPT_FOR).delete()
@@ -160,6 +162,54 @@ def opportunity_closed(opportunity):
         'deadline', savers(opportunity).exclude(user=opportunity.op.user_id), f'Closed: {opportunity.title}',
         "It's over, or no longer taking applications.", opportunity=opportunity,
     )
+
+
+# --- Events ---
+
+def when(event):
+    """Such as "Fri 12 Dec, 6:00 pm at LH1"."""
+    start = timezone.localtime(event.start)
+    where = f' at {event.where}' if event.where else ''
+    return f"{start:%a %-d %b}, {start:%-I:%M} {start:%p}".replace('AM', 'am').replace('PM', 'pm') + where
+
+
+def subscribers(club):
+    return set(club.subscriptions.values_list('user', flat=True))
+
+
+def interested(events):
+    return set(Interest.objects.filter(event__in=events).values_list('user', flat=True))
+
+
+def new_event(event, poster):
+    """To the club's subscribers, and anyone else who wants to hear of every event. Once for a series."""
+    series = event.series
+    repeats = f' {series.get_repeat_display()} until {series.until:%-d %b}.' if series else ''
+    title, body = f'{event.club.name}: {event.title}', f'{when(event)}.{repeats}'
+    told = subscribers(event.club) - {poster}
+    send('club_event', told, title, body, event=event)
+    send('new_event', set(wanting('new_event', poster)) - told, title, body, event=event)
+
+
+def event_changed(event, editor, was_cancelled, rest=()):
+    """Its time or place changed, or it was cancelled, perhaps with the `rest` of its series."""
+    if event.cancelled:
+        title, body = f'Cancelled: {event.title}', f'{event.club.name}, {when(event)}.'
+    else:
+        title = f'Back on: {event.title}' if was_cancelled else f'Changed: {event.title}'
+        body = f'{event.club.name}. Now {when(event)}.'
+    if rest:
+        body += ' The same goes for the rest of the series.'
+    users = (subscribers(event.club) | interested([event, *rest])) - {editor}
+    send('event_changed', users, title, body, event=event)
+
+
+def event_soon(event):
+    start, today = timezone.localtime(event.start), timezone.localdate()
+    day = {today: 'Today', today + timedelta(days=1): 'Tomorrow'}.get(start.date(), f'{start:%a %-d %b}')
+    time = f'{start:%-I:%M} {start:%p}'.replace('AM', 'am').replace('PM', 'pm')
+    where = f' {event.where}.' if event.where else ''
+    send('event_soon', interested([event]), f'{day}, {time}: {event.title}', f'{event.club.name}.{where}', event=event)
 
 
 # --- Offers ---

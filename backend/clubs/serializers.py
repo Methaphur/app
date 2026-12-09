@@ -9,6 +9,7 @@ from app.photos import PhotoField
 from careers.serializers import LinkField, OptionalDateField
 
 from .models import Club, Event, Period, Series, Venue
+from .reminders import remind_at
 
 
 class ClubSerializer(serializers.ModelSerializer):
@@ -157,12 +158,12 @@ class EventSerializer(serializers.ModelSerializer):
         times = data.pop('times', None)
         series = data.pop('series', None)
         if series is None:
-            return super().create(data)
+            return super().create({**data, 'remind_at': remind_at(data['start'])})
         series.save()
         first = None
         for start, end in times:
             event = Event.objects.create(**{
-                **data, 'series': series, 'start': start, 'end': end,
+                **data, 'series': series, 'start': start, 'end': end, 'remind_at': remind_at(start),
                 # They share the first one's copy of the poster.
                 **({'poster': first.poster.name} if first and first.poster else {}),
             })
