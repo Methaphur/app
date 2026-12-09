@@ -84,11 +84,11 @@ docker compose run --rm -v ~/arc-data/recovery:/sheets:ro -v ~/Downloads/SDG_NIS
 - **Running again:** both are safe to run again, which is how they're run at the switch-over.
 - **Rehearsed on 2026-12-09** on a throwaway stack loaded with the real dump: 103 courses re-coded, 197 files added, and a second run of each changed nothing.
 - **Pages and search:** a course opens at `/archive/<old code>` too. Search finds it by either code, and the page shows "Formerly P303".
-- **Run on 8080 on 2026-12-09**, before the sheets were reviewed, after a backup in `~/arc-data/backup-2026-12-09/`: 103 courses re-coded, the 197 `yes` files added (now 132 courses, 1,131 files). The 304 `check` rows are not in yet.
+- **Run on 8080 on 2026-12-09**, before the sheets were reviewed, after a backup in `~/arc-data/backup-2026-12-09/`: 103 courses re-coded, the 197 `yes` files added (now 132 courses, 1,131 files). Then, at the user's request, the 279 `check` rows that had a proposed course went in unconfirmed, with `--allow-large` for the novel: 136 courses, 1,410 files. Their `why` column starts "Imported unconfirmed"; the sheet before that is `manifest-before-check-import.csv`. 25 rows with no course are still `check`.
 
 ## Still open
 
 - [ ] An old account logs in with its old password. Tested with a made-up account; needs a real person.
 - [ ] Files open from the APK on a real phone.
 - [ ] `MODERATOR_EMAILS` in `.env`, so that someone hears about reports and suggestions.
-- [ ] Review the two recovery sheets. Fix any wrong course in `courses.csv` by hand (re-running won't undo a re-code), then run `import_files` on 8080 again to add the `check` rows marked `yes`.
+- [ ] Review the two recovery sheets. The 279 unconfirmed files (153 of them low confidence) and the course codes are live, so fix a wrong one by hand in the admin; re-running won't move or undo anything. Place the 25 rows with no course, then run `import_files` again.
