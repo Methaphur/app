@@ -8,7 +8,9 @@ for any batch. The sheet is a CSV file with one row per file:
     source   the file's path inside the folder
     sha256   its SHA-256, so that a file changed since the review isn't imported
     course   the course's code, new or old
-    course_name, school   only needed if the course isn't here yet
+    old_course   optional: the code the file's name gave, used if `course` isn't here yet, so that
+             a file finds its course before the courses are renumbered too
+    course_name, school   only needed if neither course is here yet
     name     what to call the file, such as "Midsem" or "Quiz 2"
     sem      FA, SP, SU or WI
     year     such as 2019, or 0000 if nobody knows
@@ -143,7 +145,7 @@ class FileImporter:
         return None
 
     def course(self, row):
-        course = Course.find(Course.objects, row['course'])
+        course = Course.find(Course.objects, row['course']) or Course.find(Course.objects, row.get('old_course', ''))
         if course:
             return course
         school = School.objects.filter(abbr__iexact=row.get('school', '')).first()

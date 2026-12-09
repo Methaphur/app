@@ -106,6 +106,13 @@ class FileImportTests(TestCase):
         course = Course.objects.get(code='CSE204')
         self.assertEqual((course.name, course.school.abbr, course.appr), ('Theory of Computation', 'SPS', True))
 
+    def test_finds_a_course_not_yet_renumbered_by_its_old_code(self):
+        make_course('P303', name='Quantum Mechanics 2', school=self.course.school)
+        self.run_import({**self.file('qm.pdf'), 'course': 'PHY303', 'old_course': 'P303',
+                         'course_name': 'Quantum Mechanics II', 'school': 'SPS'})
+        self.assertEqual(Item.objects.get().itr.course.code, 'P303')
+        self.assertFalse(Course.objects.filter(code='PHY303').exists())
+
     def test_needs_a_name_and_school_for_a_new_course(self):
         importer = self.run_import({**self.file('cs201.pdf'), 'course': 'CSE204'})
         self.assertFalse(Item.objects.exists())
