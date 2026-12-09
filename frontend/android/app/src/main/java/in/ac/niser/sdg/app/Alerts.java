@@ -51,6 +51,7 @@ final class Alerts {
         { "listings", "New listings" },
         { "lnf", "Lost & Found" },
         { "careers", "Careers" },
+        { "events", "Events" },
         { "selling", "Things you're selling" },
         { "buying", "Things you want to buy" },
     };

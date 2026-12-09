@@ -43,6 +43,14 @@ export default function SettingsPage() {
       {preferences && (
         <>
           <NewPosts preferences={preferences} change={change} />
+          <Section
+            title="Events"
+            hint="About the clubs you subscribe to, on their pages, and the events you say you're interested in. You're reminded two hours before, or the evening before a morning event."
+          >
+            <LevelField label="A club you subscribe to posts an event" kind="club_event" preferences={preferences} change={change} />
+            <LevelField label="One moves or is cancelled" kind="event_changed" preferences={preferences} change={change} />
+            <LevelField label="One you're interested in is about to start" kind="event_soon" preferences={preferences} change={change} />
+          </Section>
           <Section title="Things you've saved in Careers" hint="You're reminded a week before the deadline, and the day before.">
             <LevelField label="The deadline is near or changes, or it closes" kind="deadline" preferences={preferences} change={change} />
           </Section>
@@ -117,6 +125,7 @@ function NewPosts({ preferences, change }: SectionProps) {
         />
         <Words value={preferences.opportunity_words} onSave={(opportunity_words) => change({ opportunity_words })} example="physics, TIFR" />
       </LevelField>
+      <LevelField label="An event, from any club" kind="new_event" preferences={preferences} change={change} />
     </Section>
   );
 }

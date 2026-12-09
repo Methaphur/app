@@ -12,7 +12,8 @@ export interface Notification {
 }
 
 export type Kind =
-  | 'new_listing' | 'new_lnf' | 'new_opportunity' | 'deadline' | 'offer' | 'bid' | 'auction_over' | 'rival_bid' | 'ending_soon' | 'auction_news' | 'offer_news';
+  | 'new_listing' | 'new_lnf' | 'new_opportunity' | 'new_event' | 'club_event' | 'event_changed' | 'event_soon' | 'deadline'
+  | 'offer' | 'bid' | 'auction_over' | 'rival_bid' | 'ending_soon' | 'auction_news' | 'offer_news';
 
 /** "phone" means in the app too. */
 export type Level = 'off' | 'app' | 'phone';

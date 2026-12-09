@@ -29,4 +29,4 @@ export const Alerts = registerPlugin<AlertsPlugin>('Alerts');
 export const HAS_ALERTS = Capacitor.getPlatform() === 'android';
 
 /** Any app on the phone can ask ours to open a page, so only allow these. */
-export const isAlertPath = (path: string) => /^\/((listings|lnf|careers)\/\d+|notifications)$/.test(path);
+export const isAlertPath = (path: string) => /^\/((listings|lnf|careers|events)\/\d+|notifications)$/.test(path);
