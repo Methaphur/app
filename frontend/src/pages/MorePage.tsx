@@ -14,7 +14,6 @@ import { useAuthStore } from '../datastore/authStore';
 
 const LINKS = [
   { label: 'Canteen menu', url: 'https://www.niser.ac.in/hostels/canteenmenu/' },
-  { label: 'Event management', url: 'https://sdgniser.github.io/event-management/' },
 ];
 
 export default function MorePage() {

@@ -12,6 +12,12 @@ import SuggestCoursePage from './pages/archive/SuggestCoursePage';
 import CareersPage from './pages/careers/CareersPage';
 import OpportunityFormPage from './pages/careers/OpportunityFormPage';
 import OpportunityPage from './pages/careers/OpportunityPage';
+import EditClubPage from './pages/events/ClubFormPage';
+import ClubPage from './pages/events/ClubPage';
+import ClubsPage from './pages/events/ClubsPage';
+import EventFormPage, { EditEventPage } from './pages/events/EventFormPage';
+import EventPage from './pages/events/EventPage';
+import EventsPage from './pages/events/EventsPage';
 import ListingFormPage from './pages/listings/ListingFormPage';
 import ListingPage from './pages/listings/ListingPage';
 import ListingsPage from './pages/listings/ListingsPage';
@@ -50,6 +56,9 @@ export default function App() {
             <Route path="/listings/:id/edit" element={<EditPost section="listings" form={ListingFormPage} />} />
             <Route path="/careers/new" element={<OpportunityFormPage />} />
             <Route path="/careers/:id/edit" element={<EditPost section="careers" form={OpportunityFormPage} />} />
+            <Route path="/events/new" element={<EventFormPage />} />
+            <Route path="/events/:id/edit" element={<EditEventPage />} />
+            <Route path="/events/clubs/:id/edit" element={<EditClubPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/notifications/settings" element={<SettingsPage />} />
           </Route>
@@ -59,6 +68,10 @@ export default function App() {
           <Route path="/listings/:id" element={<ListingPage />} />
           <Route path="/careers" element={<CareersPage />} />
           <Route path="/careers/:id" element={<OpportunityPage />} />
+          <Route path="/events" element={<EventsPage />} />
+          <Route path="/events/clubs" element={<ClubsPage />} />
+          <Route path="/events/clubs/:id" element={<ClubPage />} />
+          <Route path="/events/:id" element={<EventPage />} />
           <Route path="/more" element={<MorePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />

@@ -96,7 +96,7 @@ export type Details = Record<string, string | number | boolean | File | null>;
 
 /** A photo can only be sent in a form, and null can only be sent in JSON. */
 export function encodeDetails(details: Details): Details | FormData {
-  if (!(details.photo instanceof File)) return details;
+  if (!Object.values(details).some((value) => value instanceof File)) return details;
   const form = new FormData();
   for (const [name, value] of Object.entries(details)) {
     if (value !== null) form.append(name, value instanceof File ? value : String(value));

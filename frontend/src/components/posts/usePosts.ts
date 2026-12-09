@@ -2,7 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@t
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
-import { getPost, getPosts, type Filters, type Post, type Section, type Sections } from '../../api/posts';
+import { getPost, getPosts, type Filters, type Section, type Sections } from '../../api/posts';
 import { useAuthStore } from '../../datastore/authStore';
 
 const useUserId = () => useAuthStore((state) => state.session?.user.id);
@@ -27,7 +27,7 @@ export function useFilters(names: string[]) {
   return [filters, change] as const;
 }
 
-export interface PostQuery<T extends Post> {
+export interface PostQuery<T> {
   posts: T[] | undefined;
   error: Error | null;
   refetch: () => void;

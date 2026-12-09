@@ -10,6 +10,8 @@ interface Props {
   open: boolean;
   title: string;
   confirmLabel: string;
+  /** For when "Cancel" would be confusing. */
+  closeLabel?: string;
   dangerous?: boolean;
   busy: boolean;
   error?: string;
@@ -18,7 +20,7 @@ interface Props {
   children?: ReactNode;
 }
 
-export default function ConfirmDialog({ open, title, confirmLabel, dangerous, busy, error, onConfirm, onClose, children }: Props) {
+export default function ConfirmDialog({ open, title, confirmLabel, closeLabel = 'Cancel', dangerous, busy, error, onConfirm, onClose, children }: Props) {
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
       <DialogTitle sx={{ overflowWrap: 'anywhere' }}>{title}</DialogTitle>
@@ -27,7 +29,7 @@ export default function ConfirmDialog({ open, title, confirmLabel, dangerous, bu
         {children}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{closeLabel}</Button>
         <Button color={dangerous ? 'error' : 'primary'} disabled={busy} onClick={onConfirm}>{confirmLabel}</Button>
       </DialogActions>
     </Dialog>
