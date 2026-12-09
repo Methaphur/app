@@ -61,3 +61,7 @@ APK (Capacitor) ────┘                           ├─ /api/    Django
 - The server address is built into the APK, so a new IP means a new APK, until apps can follow a move. That's planned in [phase 4](phase-4-launch.md#moving-the-server).
 - `arc` is AGPL-3.0 and its models are reused here, so this repo should adopt AGPL-3.0. The user has not decided yet.
 - Not in v1: iOS app, archive recommendations, old reports, Discord posts, timetable.
+
+## To do, outside the phases
+
+- [ ] **Light and dark toggle:** let people choose light, dark or follow the system, and remember the choice. Today the theme only follows the system ([theme.ts](../../frontend/src/theme.ts)).
