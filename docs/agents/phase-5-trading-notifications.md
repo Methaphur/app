@@ -21,7 +21,7 @@ Built before phase 4, the launch.
 
 ## How it works
 
-- **Nothing runs in the background on the server.** `settle()` in `backend/listings/auctions.py` closes auctions whose time is up. Requests for listings or notifications call it first. Anything new that shows auctions must too.
+- **Nothing runs in the background on the server.** `settle()` in `backend/listings/auctions.py` closes auctions whose time is up. Requests for listings or notifications call it first. Anything new that shows auctions must too. `catch_up()` in `backend/notifications/views.py` also sends the reminders for Careers and Events.
 - Changes to a listing lock its row first (`Locked` in `backend/listings/views.py`), so that two bids can't both win.
 - A listing is a sale or an auction from the start. An auction's `Listing.price` is its starting price.
 - `backend/notifications/events.py` says who is told about what. Views call it in the same transaction as the change.

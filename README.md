@@ -8,6 +8,7 @@ An app for students at the National Institute of Science Education and Research 
 - **Lost and Found**: report and search for lost items.
 - **Listings**: buy and sell, with offers and auctions.
 - **Careers**: share internships, PhDs, conferences and more, and be reminded of their deadlines.
+- **Events**: a calendar of what clubs are holding, with warnings about clashes. Subscribe to clubs, and add events to your calendar.
 - **Mess Menu**: see what the mess is serving.
 - **Notifications**: choose what to be told about.
 
@@ -115,7 +116,8 @@ In the admin site:
 1. **Add the schools**, under **Schools**. Each needs a name and an abbreviation of up to 5 letters, such as `SPS`. Without a school, nobody can add courses to the archive.
 2. **Add the courses**, under **Courses**. Tick **Appr**, or they stay hidden. Students can also suggest courses and semesters, which appear once you tick **Appr** under **Courses** or **Itrs**.
 3. **Check the choices for listings**, under **Listing types**, **Conditions** and **Locations**. They're already filled in.
-4. **Choose moderators.** Once they've signed up in the app, find them under **Users**, tick **Staff status**, and give them the permissions they need.
+4. **Add the clubs and venues**, under **Clubs** and **Venues**. Students must sign up before you can make them a club's managers, who post its events. Add exam weeks and holidays under **Periods**, so that they show on the calendar.
+5. **Choose moderators.** Once they've signed up in the app, find them under **Users**, tick **Staff status**, and give them the permissions they need.
 
 To bring in everything from the old archive instead, see [The import](docs/agents/phase-2-archive.md#the-import).
 
