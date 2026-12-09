@@ -5,6 +5,9 @@ from operator import or_
 from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+from django.utils.text import slugify
 from django.utils import timezone
 from rest_framework import generics
 from rest_framework.exceptions import ValidationError
@@ -12,6 +15,7 @@ from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnl
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .ics import calendar
 from .models import Club, Event, Interest, Period, Subscription, Venue, drop_file
 from .permissions import EventThrottle, FollowThrottle, ManagesOrReadOnly
 from .serializers import (
@@ -21,6 +25,8 @@ from .serializers import (
 
 # The longest stretch of days the calendar can ask for at once.
 MAX_RANGE = timedelta(days=62)
+# How long events stay in a club's calendar after they're over.
+KEPT_IN_CALENDARS = timedelta(days=30)
 # What's changed about an event that people would want to know.
 NEWS = ('start', 'end', 'venue_id', 'place', 'cancelled')
 
@@ -272,3 +278,28 @@ class Clashes(APIView):
             'periods': PeriodSerializer(periods, many=True).data,
             'that_day': ClashSerializer(that_day, many=True).data,
         })
+
+
+def ics(request, name, events):
+    def page(event):
+        return request.build_absolute_uri(f'/events/{event.pk}')
+
+    response = HttpResponse(calendar(name, events, page), content_type='text/calendar; charset=utf-8')
+    response['Content-Disposition'] = f'attachment; filename="{slugify(name) or "events"}.ics"'
+    return response
+
+
+def club_calendar(request, pk):
+    """
+    A club's events, for calendar apps to subscribe to. Google's servers can't
+    reach the LAN, so it's for apps on the phone, such as ICSx⁵.
+    """
+    club = get_object_or_404(Club, pk=pk, hidden=False)
+    events = club.events.filter(hidden=False, end__gt=timezone.now() - KEPT_IN_CALENDARS).select_related('club', 'venue')
+    return ics(request, club.name, events)
+
+
+def event_calendar(request, pk):
+    """One event, for adding to a calendar app."""
+    event = get_object_or_404(Event.objects.select_related('club', 'venue'), pk=pk, hidden=False, club__hidden=False)
+    return ics(request, event.title, [event])

@@ -1,4 +1,5 @@
 from datetime import datetime, time, timedelta
+from datetime import timezone as dt_timezone
 
 from django.test import TestCase
 from django.utils import timezone
@@ -6,6 +7,7 @@ from django.utils import timezone
 from app.models import User
 from app.post_tests import PostHelpers
 
+from .ics import escape, fold
 from .models import Club, Event, Interest, Period, Series, Subscription, Venue
 
 TODAY = timezone.localdate()
@@ -361,3 +363,54 @@ class ClashTests(ClubsTestCase):
 
     def test_nonsense(self):
         self.assertEqual(self.request('get', f'clashes/?start={at(3)}').status_code, 400)
+
+
+def unfold(text):
+    """The lines of a calendar, as an app reads them."""
+    return text.replace('\r\n ', '').split('\r\n')
+
+
+class CalendarTests(ClubsTestCase):
+    def test_escaping_and_folding(self):
+        self.assertEqual(escape('a, b; c\\d\nnext'), 'a\\, b\\; c\\\\d\\nnext')
+        for line in ('x' * 200, 'DESCRIPTION:' + 'नमस्ते ' * 30, 'short'):
+            folded = fold(line)
+            self.assertTrue(all(len(part.encode()) <= 75 for part in folded.split('\r\n')))
+            self.assertEqual(folded.replace('\r\n ', ''), line)
+
+    def test_a_clubs_calendar(self):
+        pk = self.event(title='Rust, again; and more', description='Line one\nLine two')
+        cancelled = self.event(5)
+        self.edit(cancelled, cancelled=True)
+        hidden = self.event(6)
+        Event.objects.filter(pk=hidden).update(hidden=True)
+        Event.objects.create(club=self.club, title='Long ago', category='Talk', place='LH1',
+                             start=timezone.now() - timedelta(days=60), end=timezone.now() - timedelta(days=60) + timedelta(hours=1))
+
+        response = self.client.get(f'{self.path}clubs/{self.club.pk}/calendar.ics')
+        self.assertEqual(response['Content-Type'], 'text/calendar; charset=utf-8')
+        lines = unfold(response.content.decode())
+        self.assertEqual((lines[0], lines[-2], lines[-1]), ('BEGIN:VCALENDAR', 'END:VCALENDAR', ''))
+        self.assertIn('X-WR-CALNAME:Coding Club', lines)
+        self.assertEqual(lines.count('BEGIN:VEVENT'), 2)
+        self.assertIn('SUMMARY:Rust\\, again\\; and more', lines)
+        self.assertIn(f'UID:event-{pk}@niser-app', lines)
+        self.assertIn('LOCATION:LH1', lines)
+        self.assertIn(f'URL:http://testserver/events/{pk}', lines)
+        self.assertTrue(any(line.startswith('DESCRIPTION:Line one\\nLine two') for line in lines))
+        self.assertEqual(lines.count('STATUS:CANCELLED'), 1)
+        self.assertIn('SEQUENCE:1', lines)
+        start = Event.objects.get(pk=pk).start.astimezone(dt_timezone.utc)
+        self.assertIn(f'DTSTART:{start:%Y%m%dT%H%M%SZ}', lines)
+
+    def test_one_event(self):
+        pk = self.event()
+        response = self.client.get(f'{self.path}{pk}/calendar.ics')
+        self.assertEqual(unfold(response.content.decode()).count('BEGIN:VEVENT'), 1)
+        self.assertIn('attachment; filename="intro-to-rust.ics"', response['Content-Disposition'])
+
+    def test_not_hidden_ones(self):
+        pk = self.event()
+        Club.objects.update(hidden=True)
+        self.assertEqual(self.client.get(f'{self.path}clubs/{self.club.pk}/calendar.ics').status_code, 404)
+        self.assertEqual(self.client.get(f'{self.path}{pk}/calendar.ics').status_code, 404)
