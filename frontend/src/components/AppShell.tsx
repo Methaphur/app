@@ -25,11 +25,11 @@ import { useUnread } from './useUnread';
 const SECTIONS = [
   { path: '/mess', label: 'Mess', icon: <MessIcon /> },
   { path: '/archive', label: 'Archive', icon: <ArchiveIcon /> },
+  { path: '/events', label: 'Events', icon: <EventsIcon /> },
   // The full name doesn't fit on the smallest phones.
   { path: '/lnf', label: 'Lost & Found', short: 'Lost', icon: <LnfIcon /> },
   { path: '/listings', label: 'Listings', icon: <ListingsIcon /> },
   { path: '/careers', label: 'Careers', icon: <CareersIcon /> },
-  { path: '/events', label: 'Events', icon: <EventsIcon /> },
   { path: '/more', label: 'You', icon: <MoreIcon /> },
 ];
 
