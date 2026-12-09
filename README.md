@@ -17,7 +17,7 @@ An app for students at the National Institute of Science Education and Research 
 - To run the app for students, see [Set it up on a server](#set-it-up-on-a-server).
 - To change the code, see [Run it for development](#run-it-for-development).
 
-The plan and progress are in [docs/agents](docs/agents/README.md).
+How it fits together is in [docs/architecture.md](docs/architecture.md). The plan and progress are in [docs/agents](docs/agents/README.md).
 
 ---
 
