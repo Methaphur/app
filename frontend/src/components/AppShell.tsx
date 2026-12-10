@@ -20,6 +20,8 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useEffect, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom';
+import { HAS_ALERTS } from '../native/alerts';
+import AppUpdates from './AppUpdates';
 import { useUnread } from './useUnread';
 
 const SECTIONS = [
@@ -100,6 +102,7 @@ export default function AppShell() {
           pb: { xs: 'calc(var(--safe-bottom) + 88px)', md: 4 },
         }}
       >
+        {HAS_ALERTS && <AppUpdates />}
         <Outlet />
       </Container>
 
