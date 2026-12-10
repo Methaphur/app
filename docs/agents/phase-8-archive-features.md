@@ -11,7 +11,7 @@ Built before phase 4, the launch.
 - [x] **Leaderboard:** the top uploaders, in rounds. A new round starts everyone at zero, keeps every file, and leaves the past rounds viewable.
 - [x] **Batch and school:** people can set them on the You page.
 - [x] **Popular with your batch:** the archive suggests the courses that students in your batch and school are opening.
-- [x] **Photos as one PDF:** people can pick several photos of a paper's pages, put them in order, and the browser makes them into one PDF before uploading: upright, at most 2000 px, as A4-sized pages ([photoPdf.ts](../../frontend/src/pages/archive/photoPdf.ts)). The user chose the browser over the server: photos shrink before they're sent, so a long paper fits the 50 MB limit and the Pi does no work. Checked with poppler and in Chromium; needs a phone test.
+- [x] **Photos as one PDF:** photos always become a PDF, even a single one, as the user asked. People can pick several photos of a paper's pages, put them in order, and the browser makes them into one PDF before uploading: upright, at most 2000 px, as A4-sized pages ([photoPdf.ts](../../frontend/src/pages/archive/photoPdf.ts)). The user chose the browser over the server: photos shrink before they're sent, so a long paper fits the 50 MB limit and the Pi does no work. Checked with poppler and in Chromium; needs a phone test.
 
 ## Decided by the user
 
