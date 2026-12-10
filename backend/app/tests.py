@@ -2,7 +2,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import authenticate
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from archive.models import gen_file_name
 
@@ -48,6 +48,26 @@ class UploadTests(TestCase):
 class ApiTests(TestCase):
     def test_health(self):
         self.assertEqual(self.client.get('/api/health/').json(), {'status': 'ok'})
+
+    @override_settings(ALLOWED_HOSTS=['10.0.0.5'])
+    def test_app_info_names_the_address_it_was_asked_at(self):
+        self.assertEqual(self.client.get('/api/app/', HTTP_HOST='10.0.0.5:8080').json(), {
+            'server': 'http://10.0.0.5:8080', 'latest_apk': 0, 'apk_url': '',
+        })
+
+    @override_settings(APP_URL='http://10.0.0.9', APK_VERSION=3)
+    def test_app_info_names_where_the_server_moved_and_the_newest_apk(self):
+        self.assertEqual(self.client.get('/api/app/').json(), {
+            'server': 'http://10.0.0.9', 'latest_apk': 3, 'apk_url': 'http://10.0.0.9/downloads/niser-app.apk',
+        })
+
+    @override_settings(APK_VERSION=3, APK_URL='https://example.org/app.apk')
+    def test_app_info_keeps_a_full_apk_address(self):
+        self.assertEqual(self.client.get('/api/app/').json()['apk_url'], 'https://example.org/app.apk')
+
+    def test_app_info_ignores_an_expired_token(self):
+        response = self.client.get('/api/app/', headers={'authorization': 'Token not-a-real-token'})
+        self.assertEqual(response.status_code, 200)
 
     def test_only_the_android_app_may_call_from_another_origin(self):
         for origin, allowed in (('http://localhost', True), ('http://example.com', False)):

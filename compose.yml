@@ -31,6 +31,8 @@ services:
       EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
       MODERATOR_EMAILS: ${MODERATOR_EMAILS:-}
+      APP_URL: ${APP_URL:-}
+      APK_VERSION: ${APK_VERSION:-0}
     volumes:
       - media:/srv/media
     depends_on:
@@ -58,6 +60,8 @@ services:
         volume:
           # Only Django's image may set the owner of the uploads folder.
           nocopy: true
+      # The Android app, for download. See "Make the Android app" in the README.
+      - ./downloads:/srv/downloads:ro
     depends_on:
       backend:
         condition: service_healthy
