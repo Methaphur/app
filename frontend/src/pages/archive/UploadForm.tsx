@@ -1,5 +1,6 @@
 import DownIcon from '@mui/icons-material/ArrowDownward';
 import UpIcon from '@mui/icons-material/ArrowUpward';
+import CropIcon from '@mui/icons-material/CropRotate';
 import CameraIcon from '@mui/icons-material/PhotoCameraOutlined';
 import RemoveIcon from '@mui/icons-material/Close';
 import UploadIcon from '@mui/icons-material/UploadFileOutlined';
@@ -21,6 +22,7 @@ import {
 } from '../../api/archive';
 import { ApiError } from '../../api/client';
 import { Field } from '../../components/Fields';
+import PhotoEditor from '../../components/PhotoEditor';
 import Form from '../../components/Form';
 import { useForm } from '../../components/useForm';
 import { useBackHandler } from '../../navigation/back';
@@ -38,6 +40,8 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
   const [files, setFiles] = useState<File[]>([]);
   const [progress, setProgress] = useState('');
   const [done, setDone] = useState('');
+  // The page being cropped or rotated, if any.
+  const [editing, setEditing] = useState<number | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const adder = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
@@ -89,7 +93,7 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
   const describe = pages
     ? `These ${files.length} photos will become one PDF, in this order.`
     : asPdf
-      ? `${files[0].name}, which will become a PDF`
+      ? 'This photo will become a PDF.'
       : files.length === 1
         ? `${files[0].name} (${formatSize(files[0].size)})`
         : HAS_CAMERA_APP
@@ -172,24 +176,32 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
                 <Button onClick={() => adder.current?.click()} disabled={form.busy}>Add more photos</Button>
               )}
             </Stack>
-            {pages && (
+            {asPdf && (
               <List dense disablePadding sx={{ mt: 1.5, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                 {files.map((file, index) => (
                   <ListItem
                     key={`${index}-${file.name}`}
                     divider={index < files.length - 1}
-                    sx={{ pr: 16 }}
+                    sx={{ pr: pages ? 21 : 10 }}
                     secondaryAction={
                       <>
-                        <IconButton size="small" aria-label={`Move page ${index + 1} up`} disabled={form.busy || index === 0}
-                          onClick={() => setFiles(move(files, index, -1))}>
-                          <UpIcon fontSize="small" />
+                        <IconButton size="small" aria-label={`Crop or rotate page ${index + 1}`} disabled={form.busy}
+                          onClick={() => setEditing(index)}>
+                          <CropIcon fontSize="small" />
                         </IconButton>
-                        <IconButton size="small" aria-label={`Move page ${index + 1} down`}
-                          disabled={form.busy || index === files.length - 1}
-                          onClick={() => setFiles(move(files, index, 1))}>
-                          <DownIcon fontSize="small" />
-                        </IconButton>
+                        {pages && (
+                          <>
+                            <IconButton size="small" aria-label={`Move page ${index + 1} up`} disabled={form.busy || index === 0}
+                              onClick={() => setFiles(move(files, index, -1))}>
+                              <UpIcon fontSize="small" />
+                            </IconButton>
+                            <IconButton size="small" aria-label={`Move page ${index + 1} down`}
+                              disabled={form.busy || index === files.length - 1}
+                              onClick={() => setFiles(move(files, index, 1))}>
+                              <DownIcon fontSize="small" />
+                            </IconButton>
+                          </>
+                        )}
                         <IconButton size="small" aria-label={`Remove page ${index + 1}`} disabled={form.busy}
                           onClick={() => setFiles(files.filter((_, at) => at !== index))}>
                           <RemoveIcon fontSize="small" />
@@ -205,6 +217,16 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
                   </ListItem>
                 ))}
               </List>
+            )}
+            {editing !== null && files[editing] && (
+              <PhotoEditor
+                file={files[editing]}
+                onDone={(edited) => {
+                  setFiles(files.map((file, at) => (at === editing ? edited : file)));
+                  setEditing(null);
+                }}
+                onClose={() => setEditing(null)}
+              />
             )}
             <FormHelperText error={Boolean(helper)} sx={{ overflowWrap: 'anywhere' }}>
               {helper || progress || describe}

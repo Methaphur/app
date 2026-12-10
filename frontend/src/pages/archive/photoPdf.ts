@@ -1,3 +1,5 @@
+import { loadPhoto } from '../../utils/photoEdit';
+
 /**
  * Photos of a paper's pages, made into one PDF in the browser, so a paper is
  * one file in the archive, and every paper opens the same way. Each photo is shrunk first, so that even a long
@@ -72,8 +74,7 @@ export function makePdf(pages: Page[]): Uint8Array {
 
 /** A photo, the right way up, at most PAGE_SIDE across, as a JPEG with nothing else from the file. */
 export async function photoToPage(file: Blob): Promise<Page> {
-  // Browsers turn it upright, using the note phones keep of which way up it goes.
-  const photo = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
+  const photo = await loadPhoto(file);
   try {
     const scale = Math.min(1, PAGE_SIDE / Math.max(photo.width, photo.height));
     const canvas = document.createElement('canvas');

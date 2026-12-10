@@ -30,5 +30,5 @@ Built before phase 4, the launch.
 
 ## Still open
 
-- [ ] On a real phone, with a new APK: "Popular with …", the leaderboard, the You page's batch and school, and that opening a file still hands it to the phone. Also photos as one PDF: picking several photos, the "Take a photo" button opening the camera in the APK and in a phone's browser, several photos taken one after another becoming pages in order, and a sideways photo coming out upright.
+- [ ] On a real phone, with a new APK: "Popular with …", the leaderboard, the You page's batch and school, and that opening a file still hands it to the phone. Also photos as one PDF: picking several photos, the "Take a photo" button opening the camera in the APK and in a phone's browser, several photos taken one after another becoming pages in order, a sideways photo coming out upright, and cropping and rotating a page with a finger.
 - [ ] Decide whether to start a fresh round at the switch-over ([phase 4](phase-4-launch.md)).

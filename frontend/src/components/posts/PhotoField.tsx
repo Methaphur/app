@@ -1,3 +1,4 @@
+import CropIcon from '@mui/icons-material/CropRotate';
 import CameraIcon from '@mui/icons-material/PhotoCameraOutlined';
 import PhotoIcon from '@mui/icons-material/ImageOutlined';
 import Box from '@mui/material/Box';
@@ -7,6 +8,7 @@ import Stack from '@mui/material/Stack';
 import { useEffect, useState, type ChangeEvent } from 'react';
 import { serverUrl } from '../../api/client';
 import { HAS_CAMERA_APP } from '../../utils/device';
+import PhotoEditor from '../PhotoEditor';
 
 /** A new photo, the path of the one there already, or none. */
 export type Photo = File | string | null;
@@ -45,6 +47,8 @@ function Picker({ label, icon, capture, onPick }: { label: string; icon: JSX.Ele
 
 export default function PhotoField({ value, onChange, error, optional = false }: Props) {
   const [preview, setPreview] = useState<string | null>(null);
+  // Only a new photo can be edited, as one already posted is on the server.
+  const [editing, setEditing] = useState(false);
   useEffect(() => {
     if (!(value instanceof File)) {
       setPreview(value && serverUrl(value));
@@ -69,9 +73,20 @@ export default function PhotoField({ value, onChange, error, optional = false }:
       <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap' }}>
         {HAS_CAMERA_APP && <Picker label="Take a photo" icon={<CameraIcon />} capture onPick={onChange} />}
         <Picker label={value ? 'Choose another photo' : 'Choose a photo'} icon={<PhotoIcon />} onPick={onChange} />
+        {value instanceof File && <Button startIcon={<CropIcon />} onClick={() => setEditing(true)}>Crop or rotate</Button>}
         {value && optional && <Button color="error" onClick={() => onChange(null)}>Remove</Button>}
       </Stack>
       {(error || !value) && <FormHelperText error={Boolean(error)}>{error ?? hint}</FormHelperText>}
+      {editing && value instanceof File && (
+        <PhotoEditor
+          file={value}
+          onDone={(edited) => {
+            onChange(edited);
+            setEditing(false);
+          }}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </Stack>
   );
 }
