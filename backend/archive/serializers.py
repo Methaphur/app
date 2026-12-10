@@ -2,9 +2,12 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from app.models import Course, School
+from app.photos import NotAPhoto
 
+from . import uploads
+from .combine import MAX_PAGES, combine_photos
 from .models import Comment, CommentReport, Item, ItemReport, Itr, SEMS
-from .uploads import validate_upload
+from .uploads import PHOTO_TYPES, extension, validate_upload
 
 # NISER began teaching in 2007.
 FIRST_YEAR = 2007
@@ -54,12 +57,38 @@ class ItrSerializer(serializers.Serializer):
 
 
 class ItemSerializer(serializers.ModelSerializer):
-    file = serializers.FileField(source='fl', validators=[validate_upload])
+    """A file, or photos of a paper's pages, which become one PDF."""
+
+    file = serializers.FileField(source='fl', validators=[validate_upload], required=False)
+    pages = serializers.ListField(
+        child=serializers.FileField(), required=False, write_only=True, max_length=MAX_PAGES,
+        error_messages={'max_length': f'Up to {MAX_PAGES} photos at a time.'},
+    )
     description = serializers.CharField(source='desc', max_length=1000, required=False, allow_blank=True)
 
     class Meta:
         model = Item
-        fields = ['name', 'description', 'file', 'anonymous']
+        fields = ['name', 'description', 'file', 'pages', 'anonymous']
+
+    def validate(self, data):
+        pages = data.pop('pages', None)
+        if pages and 'fl' in data:
+            raise serializers.ValidationError({'file': 'Send a file or photos of pages, not both.'})
+        if pages:
+            for number, page in enumerate(pages, 1):
+                if extension(page.name) not in PHOTO_TYPES:
+                    raise serializers.ValidationError(
+                        {'pages': f'Only photos can be made into a PDF, and page {number} isn\'t one.'})
+            if sum(page.size for page in pages) > uploads.MAX_BYTES:
+                raise serializers.ValidationError(
+                    {'pages': f'Those photos are too big together. The limit is {uploads.MAX_BYTES // 1024 // 1024} MB.'})
+            try:
+                data['fl'] = combine_photos(pages)
+            except NotAPhoto as error:
+                raise serializers.ValidationError({'pages': str(error)})
+        elif 'fl' not in data:
+            raise serializers.ValidationError({'file': 'Choose a file.'})
+        return data
 
 
 class CommentSerializer(serializers.ModelSerializer):

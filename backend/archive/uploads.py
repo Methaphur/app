@@ -22,6 +22,9 @@ DOWNLOAD_ONLY = {
 
 ALLOWED = set(INLINE_TYPES) | DOWNLOAD_ONLY
 
+# What may be made into a PDF, a photo a page.
+PHOTO_TYPES = {'.jpg', '.jpeg', '.png', '.webp'}
+
 # How a file of each kind starts. PDFs may have a little junk first.
 SIGNATURES = {
     '.pdf': lambda head: b'%PDF-' in head,
