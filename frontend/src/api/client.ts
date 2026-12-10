@@ -1,7 +1,5 @@
 import { useAuthStore } from '../datastore/authStore';
-
-// The website and the server share an address. The Android app is told it.
-const SERVER = (import.meta.env.VITE_SERVER_URL ?? '').replace(/\/+$/, '');
+import { SERVER } from '../native/server';
 
 const TIMEOUT_MS = 20_000;
 const UPLOAD_TIMEOUT_MS = 10 * 60_000;

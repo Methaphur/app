@@ -156,15 +156,44 @@ It keeps two weeks of backups. **Copy them to another machine regularly**, or yo
 
 ### 9. Make the Android app
 
-GitHub builds it, so you don't need Android Studio.
+GitHub builds it, so you don't need Android Studio. Do this once, in the GitHub repository that builds it:
 
-1. Fork this repository on GitHub. In your fork, open the **Actions** tab and turn workflows on.
-2. Go to **Settings → Secrets and variables → Actions → Variables**. Add a repository variable called `SERVER_URL`, with the app's full address, such as `http://10.0.0.5:8080`.
-3. Go to **Actions → Test APK → Run workflow**.
-4. When it finishes, open the run and download **niser-app-test** from the bottom of the page. The zip holds the app, `app-debug.apk`.
-5. Copy that file to an Android phone and open it to install.
+1. Open the **Actions** tab and turn workflows on.
+2. Go to **Settings → Secrets and variables → Actions → Variables**. Add a repository variable called `SERVER_URL`, with the app's full address, such as `http://10.0.0.5:8080`. It's built into the app, so choose it with care: see [Moving the server](docs/agents/phase-4-launch.md#moving-the-server).
+3. Make a signing key, once, on any machine with Docker:
 
-This is a test build. Each one is signed with a new key, so people must uninstall the old one before installing the next. iPhones use the website.
+   ```bash
+   mkdir -m 700 ~/niser-app-signing && cd ~/niser-app-signing
+   openssl rand -hex 24 > password.txt
+   docker run --rm --user "$(id -u)" -v "$PWD":/k eclipse-temurin:21 keytool -genkeypair \
+     -keystore /k/niser-app.p12 -storetype PKCS12 -alias niser-app -keyalg RSA -keysize 4096 \
+     -validity 10000 -storepass "$(cat password.txt)" -dname "CN=NISER App"
+   base64 -w0 niser-app.p12 > keystore.base64
+   ```
+
+4. Under **Secrets**, add `ANDROID_KEYSTORE_BASE64` with the contents of `keystore.base64`, and `ANDROID_KEYSTORE_PASSWORD` with the contents of `password.txt`.
+
+> [!IMPORTANT]
+> **Back up the signing key folder** somewhere private, and never commit it. Every update must be signed with the same key. Without it, nobody can update the app they have, and everyone must uninstall it and install it again.
+
+To release a version:
+
+1. Go to **Actions → Release APK → Run workflow**, on `main`. It publishes a GitHub release, **Android app** with a number, holding `niser-app.apk`. The number is its version.
+2. On the server, from the app's folder, with that number:
+
+   ```bash
+   n=1
+   curl -fL -o downloads/niser-app.apk https://github.com/sdgniser/app/releases/download/apk-$n/niser-app.apk
+   grep -q '^APK_VERSION=' .env || echo 'APK_VERSION=0' >> .env
+   sed -i "s/^APK_VERSION=.*/APK_VERSION=$n/" .env
+   docker compose up -d --wait
+   ```
+
+The **You** page of the website then offers it, and installed apps show that an update is out. iPhones use the website.
+
+#### A test build
+
+To try a change on a phone before releasing it, run **Actions → Test APK**, open the run, and download **niser-app-test** from the bottom of the page. The zip holds `app-debug.apk`. Each test build is signed with a new key, so uninstall the app before installing one.
 
 ## Look after the server
 
@@ -173,6 +202,8 @@ Run these from the app's folder.
 | To | Run |
 |---|---|
 | Update the app, after a backup | `git pull`, then `docker compose up --build -d --wait` |
+| Offer a new Android app | Step 9, "To release a version" |
+| Move the server to a new address | [Moving the server](docs/agents/phase-4-launch.md#moving-the-server) |
 | Apply a change to `.env` | `docker compose up -d --wait` |
 | See whether it's running | `docker compose ps` |
 | See errors | `docker compose logs --tail 100 backend` |

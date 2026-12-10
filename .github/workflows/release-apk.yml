@@ -1,0 +1,77 @@
+# Builds the Android app for everyone, signed with the app's own key, and
+# publishes it as a GitHub release. Run it by hand from the Actions tab, on main.
+#
+# Needs, under Settings → Secrets and variables → Actions:
+#   variable SERVER_URL                  the app's address, such as http://10.0.0.5:8080
+#   secret   ANDROID_KEYSTORE_BASE64     the signing key, as base64
+#   secret   ANDROID_KEYSTORE_PASSWORD   its password
+#
+# Each run's number is the APK's version code, so each is an update on the last.
+# Then put it on the server: see "Make the Android app" in the README.
+name: Release APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release-apk
+
+jobs:
+  apk:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      VERSION: ${{ github.run_number }}
+    steps:
+      - name: Check the settings
+        env:
+          SERVER_URL: ${{ vars.SERVER_URL }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        working-directory: .
+        run: |
+          [ -n "$SERVER_URL" ] || { echo "::error::Set the SERVER_URL variable"; exit 1; }
+          [ -n "$KEYSTORE" ] && [ -n "$PASSWORD" ] || { echo "::error::Set the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_SERVER_URL: ${{ vars.SERVER_URL }}
+      - run: npx cap sync android
+      - name: Build and sign
+        working-directory: frontend/android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE: ${{ runner.temp }}/release.p12
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE"
+          ./gradlew assembleRelease -PversionCode="$VERSION" -PversionName="1.$VERSION"
+          rm "$ANDROID_KEYSTORE"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/niser-app.apk"
+      - name: Show who signed it
+        run: |
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs "$RUNNER_TEMP/niser-app.apk" | grep -E "SHA-256|DN"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVER_URL: ${{ vars.SERVER_URL }}
+        run: |
+          gh release create "apk-$VERSION" "$RUNNER_TEMP/niser-app.apk" \
+            --target "$GITHUB_SHA" --title "Android app $VERSION" \
+            --notes "Version code $VERSION, for $SERVER_URL. To offer it, set APK_VERSION=$VERSION on the server."

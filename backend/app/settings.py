@@ -29,6 +29,14 @@ if not SECRET_KEY:
 # With DEBUG on, Django already allows localhost.
 ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS')
 
+# Where the Android app should find this server, such as http://10.0.0.5:8080.
+# Empty means the address it used. When the server moves, set it to the new
+# address: apps opened in the meantime switch over. See phase 4 in docs/agents.
+APP_URL = os.environ.get('APP_URL', '').strip().rstrip('/')
+# The newest Android app: its version code (0 for none), and where to get it.
+APK_VERSION = int(os.environ.get('APK_VERSION') or 0)
+APK_URL = os.environ.get('APK_URL') or '/downloads/niser-app.apk'
+
 
 INSTALLED_APPS = [
     'django.contrib.admin',

@@ -54,6 +54,8 @@ APK (Capacitor) ────┘                           ├─ /api/    Django
 - **Test in a throwaway stack instead.** Write an env file in the scratchpad with new secrets and `APP_PORT=8081`, then use `docker compose -p niser-verify --env-file <file> up --build -d --wait`. Remove it afterwards with the same options and `down -v`.
 - **Test in a real browser too**, with `mcr.microsoft.com/playwright:v1.65.2-noble` (already downloaded), `--network host` and `npm i playwright@1.65.2` in a scratchpad folder. Check phone (390px), small phone (320px), desktop and dark mode. Without `EMAIL_HOST`, signup codes are in the backend's log.
 - **Backend tests:** `backend/.venv/bin/python manage.py test`, from `backend/`.
+- **Android builds:** there's no Java or Android SDK here. Use `ghcr.io/cirruslabs/android-sdk:36` with `--network host`, `-e JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true` (otherwise Gradle's download times out), a `niser-gradle-cache` volume for `/root/.gradle`, and `yes | sdkmanager --licenses` first. Then `chown` the build folders back, and delete any APK signed with the real key.
+- **The signing key is in `~/niser-app-signing`.** Never print `password.txt`, and never copy the key into the repo or the scratchpad.
 - **GitHub:** the user pushes, to their fork `Methaphur/app` only. CI results are public through the GitHub API.
 - Don't print students' emails or other personal details from the archive data.
 
