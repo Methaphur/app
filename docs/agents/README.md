@@ -11,6 +11,7 @@ Read this first, then the file for the current phase. Tick tasks off as they are
 | [5](phase-5-trading-notifications.md) | Offers, auctions, notifications | Built, before phase 4; needs a phone test |
 | [6](phase-6-careers.md) | Careers: internships, PhDs, conferences and their deadlines | Built, before phase 4; needs a phone test |
 | [7](phase-7-events.md) | Back button; Events: clubs, a shared calendar, clashes, reminders | Built, before phase 4; needs a phone test |
+| [8](phase-8-archive-features.md) | Archive: search by instructor, uploaders, leaderboard, popular with your batch | In progress |
 | [4](phase-4-launch.md) | Deployment and switch-over | Next |
 
 The finished phases are on `main`. Do not merge or branch from `origin/dev`: it has conflict markers committed in it.
@@ -61,7 +62,7 @@ APK (Capacitor) ────┘                           ├─ /api/    Django
 - Alerts need the APK and campus Wi-Fi. iPhones and browsers only get the notifications page.
 - The server address is built into the APK, so a new IP means a new APK, until apps can follow a move. That's planned in [phase 4](phase-4-launch.md#moving-the-server).
 - `arc` is AGPL-3.0 and its models are reused here, so this repo should adopt AGPL-3.0. The user has not decided yet.
-- Not in v1: iOS app, archive recommendations, old reports, Discord posts, timetable.
+- Not in v1: iOS app, old reports, Discord posts, timetable.
 
 ## To do, outside the phases
 
