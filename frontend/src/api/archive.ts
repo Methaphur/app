@@ -137,15 +137,17 @@ export const isPhoto = (file: { name: string }) =>
   PHOTO_TYPES.split(',').some((ext) => file.name.toLowerCase().endsWith(ext));
 
 /**
- * What's wrong with these files as one upload, or ''. Several photos become one
- * PDF, shrunk first, so only a single file is held to the size limit here.
+ * What's wrong with these files as one upload, or ''. Photos become a PDF,
+ * shrunk first, so only other files are held to the size limit here.
  */
 export function uploadProblem(files: { name: string; size: number }[]) {
   if (files.length > 1 && !files.every(isPhoto)) {
     return 'Only photos can be made into one PDF. Add other files one at a time.';
   }
   if (files.length > MAX_PAGES) return `Up to ${MAX_PAGES} photos at a time.`;
-  if (files.length === 1 && files[0].size > MAX_UPLOAD_BYTES) return 'That file is too big. The limit is 50 MB.';
+  if (files.length === 1 && !isPhoto(files[0]) && files[0].size > MAX_UPLOAD_BYTES) {
+    return 'That file is too big. The limit is 50 MB.';
+  }
   return '';
 }
 

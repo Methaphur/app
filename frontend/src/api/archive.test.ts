@@ -71,6 +71,7 @@ describe('uploadProblem', () => {
 
   it("doesn't hold photos to the size limit, as they're shrunk first", () => {
     expect(uploadProblem([file('1.jpg', 30 * 1024 * 1024), file('2.jpg', 30 * 1024 * 1024)])).toBe('');
+    expect(uploadProblem([file('huge.png', 60 * 1024 * 1024)])).toBe('');
   });
 });
 

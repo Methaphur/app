@@ -32,13 +32,14 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [anonymous, setAnonymous] = useState(false);
-  // One file of any kind, or photos of pages, which become one PDF.
+  // One file of any kind, or photos of a paper's pages. Photos always become a PDF.
   const [files, setFiles] = useState<File[]>([]);
   const [progress, setProgress] = useState('');
   const [done, setDone] = useState('');
   const picker = useRef<HTMLInputElement>(null);
   const adder = useRef<HTMLInputElement>(null);
   const pages = files.length > 1;
+  const asPdf = files.length > 0 && files.every(isPhoto);
   const problem = uploadProblem(files);
 
   const form = useForm(
@@ -46,7 +47,7 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
       if (files.length === 0) throw new ApiError(400, 'Choose a file first.', { file: 'Choose a file.' });
       if (problem) throw new ApiError(400, problem, { file: problem });
       let file = files[0];
-      if (pages) {
+      if (asPdf) {
         try {
           file = await photosToPdf(files, (made) => setProgress(`Making the PDF: page ${made} of ${files.length}`));
         } catch (error) {
@@ -84,9 +85,11 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
   const helper = form.fields.file ?? problem ?? '';
   const describe = pages
     ? `These ${files.length} photos will become one PDF, in this order.`
-    : files.length === 1
-      ? `${files[0].name} (${formatSize(files[0].size)})`
-      : 'A PDF, image or document, up to 50 MB. Choose several photos to make them one PDF.';
+    : asPdf
+      ? `${files[0].name}, which will become a PDF`
+      : files.length === 1
+        ? `${files[0].name} (${formatSize(files[0].size)})`
+        : 'A PDF, photos or a document, up to 50 MB. Photos become a PDF, one page each.';
 
   // Not while it's sending, as Cancel isn't either.
   useBackHandler(open, () => {
@@ -139,7 +142,7 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
               <Button variant="outlined" onClick={() => picker.current?.click()} disabled={form.busy}>
                 {files.length ? 'Choose again' : 'Choose files'}
               </Button>
-              {files.length > 0 && files.every(isPhoto) && (
+              {asPdf && (
                 <Button onClick={() => adder.current?.click()} disabled={form.busy}>Add more photos</Button>
               )}
             </Stack>

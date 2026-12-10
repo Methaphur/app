@@ -1,6 +1,6 @@
 /**
  * Photos of a paper's pages, made into one PDF in the browser, so a paper is
- * one file in the archive. Each photo is shrunk first, so that even a long
+ * one file in the archive, and every paper opens the same way. Each photo is shrunk first, so that even a long
  * paper is a small upload, and the server has no work to do.
  */
 
@@ -100,7 +100,8 @@ export async function photosToPdf(files: File[], progress: (done: number) => voi
     try {
       pages.push(await photoToPage(file));
     } catch {
-      throw new Error(`Page ${index + 1}: we couldn't read that photo. Try a JPEG, PNG or WebP image.`);
+      const which = files.length > 1 ? `Page ${index + 1}: we` : 'We';
+      throw new Error(`${which} couldn't read that photo. Try a JPEG, PNG or WebP image.`);
     }
     progress(index + 1);
   }
