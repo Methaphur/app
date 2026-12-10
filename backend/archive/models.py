@@ -79,6 +79,8 @@ class Item(models.Model):
     desc = models.TextField('Description', max_length=1000, blank=True)
     appr = models.BooleanField(default=False)
     time = models.DateTimeField(default=timezone.now, null=True)
+    # Hides the uploader's name from everyone but moderators, and keeps it off the leaderboard.
+    anonymous = models.BooleanField(default=False)
 
 class SolItem(Item):
     def __str__(self):

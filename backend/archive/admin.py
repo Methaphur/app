@@ -15,8 +15,8 @@ class ItrAdmin(admin.ModelAdmin):
 
 @admin.register(Item)
 class ItemAdmin(admin.ModelAdmin):
-    list_display = ('name', 'itr', 'op', 'time')
-    list_filter = ('itr__course__school',)
+    list_display = ('name', 'itr', 'op', 'anonymous', 'time')
+    list_filter = ('anonymous', 'itr__course__school')
     list_select_related = ('itr__course', 'op')
     search_fields = ('name', 'itr__course__code', 'op__email')
     raw_id_fields = ('itr', 'op')

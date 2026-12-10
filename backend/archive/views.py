@@ -90,6 +90,8 @@ def describe_file(item):
         'description': description,
         'type': extension(item.fl.name).lstrip('.'),
         'size': size,
+        # Files recovered from the old archive's disk have nobody.
+        'uploader': item.op.name if item.op and not item.anonymous else '',
         'url': f'/api/archive/files/{item.pk}/{file_name(item)}',
     }
 
@@ -150,7 +152,7 @@ class CourseDetail(ArchiveView):
         course = visible_course(code, visible_courses().select_related('school'))
         itrs = sorted(
             course.itr_set.filter(appr=True).select_related('course').prefetch_related(
-                Prefetch('item_set', Item.objects.select_related('itr__course').order_by('name', 'pk')),
+                Prefetch('item_set', Item.objects.select_related('itr__course', 'op').order_by('name', 'pk')),
             ),
             # Newest first, and those of unknown year last. Spring is before fall.
             key=lambda itr: (itr.year_known, itr.year, ('WI', 'SP', 'SU', 'FA').index(itr.sem)),

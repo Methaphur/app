@@ -47,7 +47,12 @@ export default function FileList({ files }: { files: ArchiveFile[] }) {
                 <ListItemIcon sx={{ minWidth: 40 }}>{icon(file.type)}</ListItemIcon>
                 <ListItemText
                   primary={file.name}
-                  secondary={[file.type.toUpperCase(), size, file.description].filter(Boolean).join(' · ')}
+                  secondary={[
+                    file.type.toUpperCase(),
+                    size,
+                    file.uploader && `Uploaded by ${file.uploader}`,
+                    file.description,
+                  ].filter(Boolean).join(' · ')}
                   sx={{ overflowWrap: 'anywhere' }}
                 />
               </ListItemButton>

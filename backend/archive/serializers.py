@@ -59,7 +59,7 @@ class ItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Item
-        fields = ['name', 'description', 'file']
+        fields = ['name', 'description', 'file', 'anonymous']
 
 
 class CommentSerializer(serializers.ModelSerializer):

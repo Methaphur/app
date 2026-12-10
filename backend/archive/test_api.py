@@ -168,6 +168,16 @@ class UploadTests(ArchiveTestCase):
         self.assertEqual(item.op, self.user)
         self.assertRegex(item.fl.name, r'^arc/files/[A-Za-z]+\.pdf$')
 
+    def test_files_say_who_uploaded_them_unless_they_chose_not_to(self):
+        self.upload(name='named.pdf')
+        self.upload(name='hidden.pdf', anonymous='true')
+        make_item(self.itr, name='Recovered')
+        files = self.request('get', 'courses/M101/').json()['semesters'][0]['files']
+        self.assertEqual([(each['name'], each['uploader']) for each in files],
+                         [('Midsem', 'A Student'), ('Midsem', ''), ('Recovered', '')])
+        self.assertEqual(Item.objects.get(anonymous=True).op, self.user)
+        self.assertEqual(self.upload(name='x.pdf').json()['uploader'], 'A Student')
+
     def test_needs_login(self):
         self.assertEqual(self.upload(user=None).status_code, 401)
 

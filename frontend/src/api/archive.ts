@@ -25,6 +25,8 @@ export interface ArchiveFile {
   type: string;
   /** In bytes, or null if the file has gone missing. */
   size: number | null;
+  /** Who uploaded it, or "" if they chose not to say or nobody knows. */
+  uploader: string;
   url: string;
 }
 
@@ -86,9 +88,14 @@ export const suggestCourse = (details: { code: string; name: string; school: str
 export const suggestSemester = (code: string, details: { sem: string; year: string; instructor: string }) =>
   api('POST', `${course(code)}semesters/`, details);
 
-export function uploadFile(semester: number, details: { name: string; description: string; file: File }) {
+export function uploadFile(
+  semester: number,
+  details: { name: string; description: string; anonymous: boolean; file: File },
+) {
   const form = new FormData();
-  for (const [name, value] of Object.entries(details)) form.append(name, value);
+  for (const [name, value] of Object.entries(details)) {
+    form.append(name, typeof value === 'boolean' ? String(value) : value);
+  }
   return api<ArchiveFile>('POST', `archive/semesters/${semester}/files/`, form);
 }
 

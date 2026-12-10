@@ -1,6 +1,8 @@
 import UploadIcon from '@mui/icons-material/UploadFileOutlined';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import FormHelperText from '@mui/material/FormHelperText';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
@@ -19,6 +21,7 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [anonymous, setAnonymous] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [done, setDone] = useState('');
   const picker = useRef<HTMLInputElement>(null);
@@ -26,7 +29,7 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
   const form = useForm(
     async () => {
       if (!file) throw new ApiError(400, 'Choose a file first.', { file: 'Choose a file.' });
-      await uploadFile(semester, { name, description, file });
+      await uploadFile(semester, { name, description, anonymous, file });
     },
     () => {
       setDone(name);
@@ -96,6 +99,17 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
             error={form.fields.description}
             slotProps={{ htmlInput: { maxLength: 1000 } }}
           />
+          <div>
+            <FormControlLabel
+              control={<Checkbox checked={anonymous} onChange={(_, checked) => setAnonymous(checked)} />}
+              label="Upload anonymously"
+            />
+            <FormHelperText sx={{ mt: 0 }}>
+              {anonymous
+                ? "Your name won't be shown, and the file won't count on the leaderboard. Moderators can still see who added it."
+                : 'Your name is shown with the file.'}
+            </FormHelperText>
+          </div>
         </Form>
         <Button onClick={() => setOpen(false)} disabled={form.busy}>Cancel</Button>
       </Stack>
