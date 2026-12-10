@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Comment, CommentReport, Item, ItemReport, Itr
+from .models import Comment, CommentReport, Item, ItemReport, Itr, LeaderboardRound
 
 
 @admin.register(Itr)
@@ -41,3 +41,10 @@ class ItemReportAdmin(admin.ModelAdmin):
 class CommentReportAdmin(admin.ModelAdmin):
     list_display = ('comment', 'typ', 'desc', 'user', 'time')
     raw_id_fields = ('comment', 'user')
+
+
+@admin.register(LeaderboardRound)
+class LeaderboardRoundAdmin(admin.ModelAdmin):
+    """Adding a round starts the leaderboard again from zero. Past rounds stay on the leaderboard page."""
+
+    list_display = ('name', 'start')

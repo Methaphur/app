@@ -1,3 +1,4 @@
+import TrophyIcon from '@mui/icons-material/EmojiEventsOutlined';
 import SearchIcon from '@mui/icons-material/Search';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -37,14 +38,25 @@ export default function ArchivePage() {
   return (
     <Stack spacing={2.5}>
       <div>
-        <Typography variant="h1">Archive</Typography>
+        <Stack direction="row" sx={{ gap: 2, justifyContent: 'space-between', alignItems: 'center' }}>
+          <Typography variant="h1">Archive</Typography>
+          <Button
+            size="small"
+            component={Link}
+            to="/archive/leaderboard"
+            startIcon={<TrophyIcon />}
+            sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+          >
+            Top uploaders
+          </Button>
+        </Stack>
         <Typography color="text.secondary">Question papers, notes and books for every course</Typography>
       </div>
 
       <TextField
         fullWidth
         type="search"
-        placeholder="Course code, name or instructor"
+        placeholder="Code, name or instructor"
         value={search}
         onChange={(event) => filter(event.target.value, school)}
         slotProps={{

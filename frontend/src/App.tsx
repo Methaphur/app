@@ -7,6 +7,7 @@ import EditPost from './components/posts/EditPost';
 import AddSemesterPage from './pages/archive/AddSemesterPage';
 import ArchivePage from './pages/archive/ArchivePage';
 import CoursePage from './pages/archive/CoursePage';
+import LeaderboardPage from './pages/archive/LeaderboardPage';
 import SemesterPage from './pages/archive/SemesterPage';
 import SuggestCoursePage from './pages/archive/SuggestCoursePage';
 import CareersPage from './pages/careers/CareersPage';
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="/" element={<Navigate to="/mess" replace />} />
           <Route path="/mess" element={<MessPage />} />
           <Route path="/archive" element={<ArchivePage />} />
+          <Route path="/archive/leaderboard" element={<LeaderboardPage />} />
           <Route path="/archive/:code" element={<CoursePage />} />
           <Route path="/archive/:code/:semester" element={<SemesterPage />} />
           <Route element={<RequireLogin />}>

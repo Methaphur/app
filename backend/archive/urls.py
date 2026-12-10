@@ -6,6 +6,7 @@ urlpatterns = [
     path('courses/', views.CourseList.as_view()),
     path('courses/<str:code>/', views.CourseDetail.as_view()),
     path('courses/<str:code>/semesters/', views.ItrList.as_view()),
+    path('leaderboard/', views.Leaderboard.as_view()),
     path('semesters/<int:pk>/files/', views.FileList.as_view()),
     path('semesters/<int:pk>/comments/', views.CommentList.as_view()),
     path('files/<int:pk>/report/', views.FileReport.as_view()),

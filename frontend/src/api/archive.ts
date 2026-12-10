@@ -54,6 +54,25 @@ export interface Comment {
   mine: boolean;
 }
 
+export interface LeaderboardRound {
+  id: number;
+  name: string;
+  start: string;
+  /** When the next round started, or null for the current one. */
+  end: string | null;
+}
+
+export interface Leaderboard {
+  /** Newest first. */
+  rounds: LeaderboardRound[];
+  /** The round shown, or null if none has started. */
+  round: number | null;
+  /** The top ten, and anyone tied with the tenth. */
+  leaders: { rank: number; name: string; uploads: number }[];
+  /** Null when logged out. A rank of null means no uploads this round. */
+  you: { rank: number | null; uploads: number } | null;
+}
+
 export const SEASONS = { FA: 'Fall', SP: 'Spring', SU: 'Summer', WI: 'Winter' } as const;
 
 export const UPLOAD_TYPES =
@@ -81,6 +100,9 @@ export const getCourses = () =>
   api<{ schools: School[]; courses: CourseSummary[] }>('GET', 'archive/courses/');
 
 export const getCourse = (code: string) => api<Course>('GET', course(code));
+
+export const getLeaderboard = (round?: string) =>
+  api<Leaderboard>('GET', `archive/leaderboard/${round ? `?round=${encodeURIComponent(round)}` : ''}`);
 
 export const suggestCourse = (details: { code: string; name: string; school: string }) =>
   api('POST', 'archive/courses/', details);

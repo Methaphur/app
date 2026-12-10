@@ -23,6 +23,7 @@ from app.models import Course, School
 from app.notify import notify_moderators
 from app.throttling import ContributionThrottle
 
+from .leaderboard import TOP, standings, started_rounds
 from .models import Comment, CommentReport, Item, ItemReport, Itr
 from .serializers import (
     CommentReportSerializer, CommentSerializer, CourseSerializer, ItemReportSerializer,
@@ -186,6 +187,31 @@ def download(request, pk, name):
     for header, value in headers.items():
         response[header] = value
     return response
+
+
+class Leaderboard(ArchiveView):
+    """The top uploaders of a round: the current one, or ?round=<id>."""
+
+    def get(self, request):
+        rounds = started_rounds()
+        chosen = rounds[0] if rounds else None
+        if 'round' in request.query_params:
+            chosen = next((each for each in rounds if str(each[0].pk) == request.query_params['round']), None)
+            if chosen is None:
+                raise Http404
+        ranked = standings(visible_items(), chosen[0].start, chosen[1]) if chosen else []
+        mine = next((row for row in ranked if row['user'] == request.user.pk), None)
+        return Response({
+            'rounds': [{'id': each.pk, 'name': each.name, 'start': each.start, 'end': end} for each, end in rounds],
+            'round': chosen and chosen[0].pk,
+            'leaders': [
+                {key: row[key] for key in ('rank', 'name', 'uploads')} for row in ranked if row['rank'] <= TOP
+            ],
+            'you': (
+                {'rank': mine['rank'] if mine else None, 'uploads': mine['uploads'] if mine else 0}
+                if request.user.is_authenticated else None
+            ),
+        })
 
 
 # --- Contributing ---

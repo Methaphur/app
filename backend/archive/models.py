@@ -142,3 +142,19 @@ class UserReport(Report):
     ]
     target = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='target')
     typ = models.CharField('What\'s wrong?', max_length=2, choices=TYPE_CHOICES)
+
+
+class LeaderboardRound(models.Model):
+    """
+    The leaderboard counts uploads from a round's start until the next round's.
+    Starting a round puts everyone back to zero, and keeps every file.
+    """
+
+    name = models.CharField(max_length=64, help_text='Such as "Spring 2027".')
+    start = models.DateTimeField(default=timezone.now, unique=True)
+
+    class Meta:
+        ordering = ['-start']
+
+    def __str__(self):
+        return self.name

@@ -1,18 +1,23 @@
 import tempfile
+from io import StringIO
 from pathlib import Path
 from smtplib import SMTPException
 from unittest.mock import patch
 
+from datetime import timedelta
+
 from django.core import mail
+from django.core.management import call_command
 from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
+from django.utils import timezone
 from knox.models import get_token_model
 
 from app.models import Course, User
 
-from .models import Comment, CommentReport, Item, ItemReport, Itr
+from .models import Comment, CommentReport, Item, ItemReport, Itr, LeaderboardRound
 from .tests import make_course, make_item, make_itr
 
 PDF = b'%PDF-1.7 pretend'
@@ -293,3 +298,81 @@ class ReportTests(ArchiveTestCase):
         self.assertEqual(self.request('post', f'comments/{comment.pk}/report/', {'reason': 'ab'}, self.user).status_code, 204)
         self.assertEqual(CommentReport.objects.get().comment, comment)
         self.assertIn('Rude', mail.outbox[0].body)
+
+
+class LeaderboardTests(ArchiveTestCase):
+    def setUp(self):
+        super().setUp()
+        self.now = timezone.now()
+        LeaderboardRound.objects.all().delete()
+        self.first = LeaderboardRound.objects.create(name='First', start=self.now - timedelta(days=30))
+        self.second = LeaderboardRound.objects.create(name='Second', start=self.now - timedelta(days=10))
+        self.third = User.objects.create_user('c@niser.ac.in', name='C Student')
+
+    def files(self, user, count, days_ago=1, **fields):
+        for _ in range(count):
+            make_item(self.itr, op=user, time=self.now - timedelta(days=days_ago), **fields)
+
+    def board(self, user=None, **params):
+        query = ''.join(f'?{key}={value}' for key, value in params.items())
+        return self.request('get', f'leaderboard/{query}', user=user)
+
+    def test_ranks_the_current_round_and_shares_ties(self):
+        self.files(self.user, 2)
+        self.files(self.other, 3)
+        self.files(self.third, 2)
+        data = self.board().json()
+        self.assertEqual(data['round'], self.second.pk)
+        self.assertEqual(data['leaders'], [
+            {'rank': 1, 'name': 'B Student', 'uploads': 3},
+            {'rank': 2, 'name': 'A Student', 'uploads': 2},
+            {'rank': 2, 'name': 'C Student', 'uploads': 2},
+        ])
+        self.assertIsNone(data['you'])
+
+    def test_a_round_counts_only_its_own_uploads(self):
+        self.files(self.user, 1, days_ago=40)  # Before any round.
+        self.files(self.user, 2, days_ago=20)  # In the first.
+        self.files(self.other, 1, days_ago=5)  # In the second.
+        self.assertEqual(self.board().json()['leaders'], [{'rank': 1, 'name': 'B Student', 'uploads': 1}])
+        data = self.board(round=self.first.pk).json()
+        self.assertEqual(data['leaders'], [{'rank': 1, 'name': 'A Student', 'uploads': 2}])
+        self.assertEqual(data['rounds'], [
+            {'id': self.second.pk, 'name': 'Second', 'start': self.second.start.isoformat().replace('+00:00', 'Z'), 'end': None},
+            {'id': self.first.pk, 'name': 'First', 'start': self.first.start.isoformat().replace('+00:00', 'Z'),
+             'end': self.second.start.isoformat().replace('+00:00', 'Z')},
+        ])
+
+    def test_anonymous_hidden_and_unowned_files_do_not_count(self):
+        self.files(self.user, 1, anonymous=True)
+        self.files(None, 1)
+        make_item(make_itr(self.course, year='2025', appr=False), op=self.user, time=self.now)
+        self.assertEqual(self.board().json()['leaders'], [])
+
+    def test_says_where_you_are(self):
+        self.files(self.other, 2)
+        self.files(self.user, 1)
+        self.assertEqual(self.board(self.user).json()['you'], {'rank': 2, 'uploads': 1})
+        self.assertEqual(self.board(self.third).json()['you'], {'rank': None, 'uploads': 0})
+
+    def test_shows_the_top_ten_and_ties_with_the_tenth(self):
+        # Nine with 20 down to 12 uploads, three tied tenth with 11, and one with 1.
+        for number in range(13):
+            user = User.objects.create_user(f'u{number}@niser.ac.in', name=f'U{number:02}')
+            self.files(user, 1 if number == 12 else 20 - min(number, 9))
+        ranks = [row['rank'] for row in self.board().json()['leaders']]
+        self.assertEqual(ranks, list(range(1, 10)) + [10, 10, 10])
+
+    def test_a_new_round_starts_everyone_at_zero_and_keeps_the_files(self):
+        self.files(self.user, 2)
+        call_command('start_round', 'Third', stdout=StringIO())
+        data = self.board().json()
+        self.assertEqual((data['leaders'], [each['name'] for each in data['rounds']]), ([], ['Third', 'Second', 'First']))
+        self.assertEqual(Item.objects.count(), 2)
+
+    def test_rounds_yet_to_start_and_unknown_rounds(self):
+        LeaderboardRound.objects.create(name='Later', start=self.now + timedelta(days=1))
+        self.assertEqual(self.board().json()['round'], self.second.pk)
+        self.assertEqual(self.board(round=999).status_code, 404)
+        LeaderboardRound.objects.all().delete()
+        self.assertEqual(self.board().json(), {'rounds': [], 'round': None, 'leaders': [], 'you': None})
