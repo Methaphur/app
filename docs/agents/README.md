@@ -1,0 +1,70 @@
+# NISER App: plan and status
+
+Read this first, then the file for the current phase. Tick tasks off as they are finished and verified, and keep the status table current.
+
+| Phase | Delivers | Status |
+|---|---|---|
+| [0](phase-0-foundations.md) | Safe settings, migrations, user model, Docker, CI | Done |
+| [1](phase-1-login-mess-apk.md) | Login, app shell, mess menu, first APK | Built; needs a phone test |
+| [2](phase-2-archive.md) | Archive and migration of the live one | Built, and rehearsed on real data; the final import is in phase 4 |
+| [3](phase-3-lnf-listings.md) | Lost & Found, Listings | Built; needs a phone test |
+| [5](phase-5-trading-notifications.md) | Offers, auctions, notifications | Built, before phase 4; needs a phone test |
+| [6](phase-6-careers.md) | Careers: internships, PhDs, conferences and their deadlines | Built, before phase 4; needs a phone test |
+| [7](phase-7-events.md) | Back button; Events: clubs, a shared calendar, clashes, reminders | Built, before phase 4; needs a phone test |
+| [8](phase-8-archive-features.md) | Archive: search by instructor, uploaders, leaderboard, popular with your batch | Built, before phase 4; needs a phone test |
+| [4](phase-4-launch.md) | Deployment and switch-over | In progress: running on the archive Pi; pilot, backups and switch-over to do |
+
+The finished phases are on `main`. Do not merge or branch from `origin/dev`: it has conflict markers committed in it.
+
+## What this is
+
+One app for NISER students that combines four separate projects: the question paper archive (`sdgniser/arc`, the main one, live on the LAN), `sdgniser/lnf`, `sdgniser/listings` and `sdgniser/messmenu`.
+
+## Decided by the user
+
+- **Form:** web app plus an Android APK. iPhones use the web app.
+- **Archive:** migrate the live archive into this app.
+- **Hosting:** NISER LAN only, on a plain IP over HTTP.
+- **Login:** email and password.
+- **Course codes:** the archive uses NISER's 2024 codes (P303 is PHY303). Each course keeps its old code, so it can still be found by it. See [phase 2](phase-2-archive.md#recovered-files-and-new-course-codes).
+
+## Architecture
+
+```
+Browser ────────────┐
+                    ├─ http://<LAN IP> ─ nginx ─┬─ /        React build
+APK (Capacitor) ────┘                           ├─ /api/    Django + DRF ─ Postgres
+     │                                          ├─ /admin/  moderation
+     └─ mess menu: Google Sheet CSV, direct     └─ /media/  uploaded files
+```
+
+| Choice | Why |
+|---|---|
+| `django-rest-knox` tokens, not cookies | One login flow for the web and the APK, which runs on a different origin |
+| Frontend bundled inside the APK | Still opens, and shows the mess menu, on mobile data |
+| Emailed 6-digit codes, not links | Work the same in the APK and the browser |
+| Browsing and downloads open; posting needs login | How the archive works today |
+| Own `app.User` instead of `django-authtools` | That package is what stranded `arc` on Django 2.2 |
+| SQLite in development, Postgres in Docker | Contributors can start without Docker |
+
+## Working on this machine
+
+- **The real data is on the archive Pi now**, at `http://10.26.152.71:8080`: `ssh archive`, then `~/app`. It was moved there on 2026-12-10, from this laptop's stack. The Pi runs `main` and pulls from `sdgniser/app`, tracking only `main`. It's beside the old archive, which Apache still serves on port 80. Never run `docker compose down -v` there, and don't test there, except to look around without logging in.
+- **The laptop's stack on port 8080 is a stale copy**, from 2026-12-10. Don't start it for students. Anything written to it would be lost.
+- **Test in a throwaway stack instead.** Write an env file in the scratchpad with new secrets and `APP_PORT=8081`, then use `docker compose -p niser-verify --env-file <file> up --build -d --wait`. Remove it afterwards with the same options and `down -v`.
+- **Test in a real browser too**, with `mcr.microsoft.com/playwright:v1.65.2-noble` (already downloaded), `--network host` and `npm i playwright@1.65.2` in a scratchpad folder. Check phone (390px), small phone (320px), desktop and dark mode. Without `EMAIL_HOST`, signup codes are in the backend's log.
+- **Backend tests:** `backend/.venv/bin/python manage.py test`, from `backend/`.
+- **GitHub:** the user pushes, to their fork `Methaphur/app` only. CI results are public through the GitHub API.
+- Don't print students' emails or other personal details from the archive data.
+
+## Known limits
+
+- Plain HTTP: passwords cross the LAN unencrypted, and browsers disable service workers, install prompts and push. Alerts in the APK can also be read, or faked, by whoever runs the Wi-Fi.
+- Alerts need the APK and campus Wi-Fi. iPhones and browsers only get the notifications page.
+- The server address is built into the APK, so a new IP means a new APK, until apps can follow a move. That's planned in [phase 4](phase-4-launch.md#moving-the-server).
+- `arc` is AGPL-3.0 and its models are reused here, so this repo should adopt AGPL-3.0. The user has not decided yet.
+- Not in v1: iOS app, old reports, Discord posts, timetable.
+
+## To do, outside the phases
+
+- [ ] **Light and dark toggle:** let people choose light, dark or follow the system, and remember the choice. Today the theme only follows the system ([theme.ts](../../frontend/src/theme.ts)).

@@ -1,0 +1,45 @@
+# Builds an APK for testing. Download it from the run's page, under Artifacts.
+#
+# Tell it where the server is with a repository variable called SERVER_URL,
+# such as http://10.0.0.5:8080. Without it only the mess menu works.
+#
+# Each run signs with a new key, so uninstall the old APK before installing.
+name: Test APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_SERVER_URL: ${{ vars.SERVER_URL }}
+      - run: npx cap sync android
+      - run: ./gradlew assembleDebug
+        working-directory: frontend/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: niser-app-test
+          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk

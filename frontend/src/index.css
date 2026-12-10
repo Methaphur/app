@@ -1,0 +1,6 @@
+/* Room for the phone's status bar, notch and gesture bar. Capacitor sets the
+   first variable in the Android app; browsers support the second. */
+:root {
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+}

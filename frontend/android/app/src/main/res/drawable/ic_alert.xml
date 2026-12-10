@@ -1,0 +1,11 @@
+<!-- Android shows only its outline, in one colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M7,7.5a5,5 0 0 1 10,0zM5,8.3h14v1.5H5zM6.2,10.6h11.6v1.9H22v2.3h-1.2V19H22v2H2v-2h1.2v-4.2H2v-2.3h4.2zM5.2,14.8V19h2.9v-4.2zM10.1,14.8V19h3.8v-4.2zM15.9,14.8V19h2.9v-4.2z" />
+</vector>
