@@ -4,7 +4,7 @@ import Typography from '@mui/material/Typography';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { addSemester, SEASONS } from '../../api/archive';
+import { addSemester, currentSemester, SEASONS } from '../../api/archive';
 import BackLink from '../../components/BackLink';
 import { Field } from '../../components/Fields';
 import Form from '../../components/Form';
@@ -14,8 +14,9 @@ export default function AddSemesterPage() {
   const { code = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [sem, setSem] = useState('');
-  const [year, setYear] = useState('');
+  // Usually it's the semester that's running now.
+  const [sem, setSem] = useState(() => currentSemester().sem);
+  const [year, setYear] = useState(() => currentSemester().year);
   const [instructor, setInstructor] = useState('');
   const form = useForm(
     () => addSemester(code, { sem, year, instructor }),
@@ -36,7 +37,6 @@ export default function AddSemesterPage() {
         </Field>
         <Field
           label="Year"
-          placeholder={String(new Date().getFullYear())}
           value={year}
           onChange={setYear}
           error={form.fields.year}

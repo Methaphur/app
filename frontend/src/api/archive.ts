@@ -75,6 +75,12 @@ export interface Leaderboard {
 
 export const SEASONS = { FA: 'Fall', SP: 'Spring', SU: 'Summer', WI: 'Winter' } as const;
 
+/** The semester running on a day: spring from January to May, summer in June and July, fall from August. */
+export function currentSemester(day = new Date()) {
+  const month = day.getMonth() + 1;
+  return { sem: month <= 5 ? 'SP' : month <= 7 ? 'SU' : 'FA', year: String(day.getFullYear()) };
+}
+
 export const UPLOAD_TYPES =
   '.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.odt,.ppt,.pptx,.odp,.xls,.xlsx,.ods,.txt,.md,.tex,.ipynb,.epub,.djvu';
 

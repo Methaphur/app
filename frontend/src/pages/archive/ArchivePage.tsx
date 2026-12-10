@@ -1,3 +1,4 @@
+import AddIcon from '@mui/icons-material/Add';
 import TrophyIcon from '@mui/icons-material/EmojiEventsOutlined';
 import SearchIcon from '@mui/icons-material/Search';
 import Button from '@mui/material/Button';
@@ -44,17 +45,23 @@ export default function ArchivePage() {
   return (
     <Stack spacing={2.5}>
       <div>
-        <Stack direction="row" sx={{ gap: 2, justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography variant="h1">Archive</Typography>
-          <Button
-            size="small"
-            component={Link}
-            to="/archive/leaderboard"
-            startIcon={<TrophyIcon />}
-            sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
-          >
-            Top uploaders
-          </Button>
+        <Stack direction="row" useFlexGap sx={{ columnGap: 2, rowGap: 0.5, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Typography variant="h1" sx={{ mr: 'auto' }}>Archive</Typography>
+          {/* At the top, so nobody has to scroll past every course to add one. */}
+          <Stack direction="row" spacing={0.5}>
+            <Button size="small" component={Link} to="/archive/suggest" startIcon={<AddIcon />} sx={{ whiteSpace: 'nowrap' }}>
+              Add a course
+            </Button>
+            <Button
+              size="small"
+              component={Link}
+              to="/archive/leaderboard"
+              startIcon={<TrophyIcon />}
+              sx={{ whiteSpace: 'nowrap' }}
+            >
+              Top uploaders
+            </Button>
+          </Stack>
         </Stack>
         <Typography color="text.secondary">Question papers, notes and books for every course</Typography>
       </div>
@@ -144,12 +151,10 @@ export default function ArchivePage() {
         </Paper>
       )}
 
-      {found && (
+      {found && found.length === 0 && (
         <Stack spacing={1} sx={{ alignItems: 'start' }}>
-          <Typography color="text.secondary">
-            {found.length === 0 ? 'No courses match that.' : "Can't find your course?"}
-          </Typography>
-          <Button variant="outlined" component={Link} to="/archive/suggest">Suggest a course</Button>
+          <Typography color="text.secondary">No courses match that.</Typography>
+          <Button variant="outlined" component={Link} to="/archive/suggest" startIcon={<AddIcon />}>Add a course</Button>
         </Stack>
       )}
     </Stack>

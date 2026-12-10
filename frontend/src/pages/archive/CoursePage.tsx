@@ -1,3 +1,4 @@
+import AddIcon from '@mui/icons-material/Add';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Skeleton from '@mui/material/Skeleton';
@@ -26,6 +27,11 @@ export default function CoursePage() {
             </Typography>
           </div>
 
+          {/* At the top, as the semester people add is usually the newest. */}
+          <Button variant="outlined" startIcon={<AddIcon />} component={Link} to={`${path}/add`} sx={{ alignSelf: 'start' }}>
+            Add a semester
+          </Button>
+
           {course.semesters.length === 0 && <Typography>Nobody has added anything for this course yet.</Typography>}
 
           {course.semesters.map((semester) => (
@@ -46,11 +52,6 @@ export default function CoursePage() {
                 : <Typography color="text.secondary" sx={{ px: 2, pb: 2 }}>No files yet</Typography>}
             </Paper>
           ))}
-
-          <Stack spacing={1} sx={{ alignItems: 'start' }}>
-            <Typography color="text.secondary">Is a semester missing?</Typography>
-            <Button variant="outlined" component={Link} to={`${path}/add`}>Suggest a semester</Button>
-          </Stack>
         </>
       )}
     </Stack>

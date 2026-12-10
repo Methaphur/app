@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatSize, matchedInstructors, move, searchCourses, uploadProblem } from './archive';
+import { currentSemester, formatSize, matchedInstructors, move, searchCourses, uploadProblem } from './archive';
 
 const courses = [
   { code: 'M101', formerly: '', name: 'Mathematics I', school: 'SMS', instructors: ['Anil Kumar'], files: 3 },
@@ -81,5 +81,13 @@ describe('move', () => {
     expect(move(['a', 'b', 'c'], 2, -1)).toEqual(['a', 'c', 'b']);
     expect(move(['a', 'b', 'c'], 0, -1)).toEqual(['a', 'b', 'c']);
     expect(move(['a', 'b', 'c'], 2, 1)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('currentSemester', () => {
+  it('is spring until May, summer in June and July, then fall', () => {
+    const on = (month: number) => currentSemester(new Date(2027, month - 1, 15));
+    expect([1, 5, 6, 7, 8, 12].map((month) => on(month).sem)).toEqual(['SP', 'SP', 'SU', 'SU', 'FA', 'FA']);
+    expect(on(3).year).toBe('2027');
   });
 });
