@@ -129,6 +129,35 @@ export function uploadFile(
   return api<ArchiveFile>('POST', `archive/semesters/${semester}/files/`, form);
 }
 
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+export const MAX_PAGES = 30;
+export const PHOTO_TYPES = '.jpg,.jpeg,.png,.webp';
+
+export const isPhoto = (file: { name: string }) =>
+  PHOTO_TYPES.split(',').some((ext) => file.name.toLowerCase().endsWith(ext));
+
+/**
+ * What's wrong with these files as one upload, or ''. Several photos become one
+ * PDF, shrunk first, so only a single file is held to the size limit here.
+ */
+export function uploadProblem(files: { name: string; size: number }[]) {
+  if (files.length > 1 && !files.every(isPhoto)) {
+    return 'Only photos can be made into one PDF. Add other files one at a time.';
+  }
+  if (files.length > MAX_PAGES) return `Up to ${MAX_PAGES} photos at a time.`;
+  if (files.length === 1 && files[0].size > MAX_UPLOAD_BYTES) return 'That file is too big. The limit is 50 MB.';
+  return '';
+}
+
+/** The list with one item moved by a step, if it can be. */
+export function move<T>(list: T[], index: number, by: number) {
+  const to = index + by;
+  if (to < 0 || to >= list.length) return list;
+  const moved = [...list];
+  [moved[index], moved[to]] = [moved[to], moved[index]];
+  return moved;
+}
+
 export const getComments = (semester: number) =>
   api<Comment[]>('GET', `archive/semesters/${semester}/comments/`);
 
