@@ -11,7 +11,7 @@ Read this first, then the file for the current phase. Tick tasks off as they are
 | [5](phase-5-trading-notifications.md) | Offers, auctions, notifications | Built, before phase 4; needs a phone test |
 | [6](phase-6-careers.md) | Careers: internships, PhDs, conferences and their deadlines | Built, before phase 4; needs a phone test |
 | [7](phase-7-events.md) | Back button; Events: clubs, a shared calendar, clashes, reminders | Built, before phase 4; needs a phone test |
-| [8](phase-8-archive-features.md) | Archive: search by instructor, uploaders, leaderboard, popular with your batch | In progress |
+| [8](phase-8-archive-features.md) | Archive: search by instructor, uploaders, leaderboard, popular with your batch | Built, before phase 4; needs a phone test |
 | [4](phase-4-launch.md) | Deployment and switch-over | Next |
 
 The finished phases are on `main`. Do not merge or branch from `origin/dev`: it has conflict markers committed in it.
