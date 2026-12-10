@@ -12,7 +12,7 @@ Read this first, then the file for the current phase. Tick tasks off as they are
 | [6](phase-6-careers.md) | Careers: internships, PhDs, conferences and their deadlines | Built, before phase 4; needs a phone test |
 | [7](phase-7-events.md) | Back button; Events: clubs, a shared calendar, clashes, reminders | Built, before phase 4; needs a phone test |
 | [8](phase-8-archive-features.md) | Archive: search by instructor, uploaders, leaderboard, popular with your batch | Built, before phase 4; needs a phone test |
-| [4](phase-4-launch.md) | Deployment and switch-over | Next |
+| [4](phase-4-launch.md) | Deployment and switch-over | In progress: running on the archive Pi; pilot, backups and switch-over to do |
 
 The finished phases are on `main`. Do not merge or branch from `origin/dev`: it has conflict markers committed in it.
 
@@ -49,7 +49,8 @@ APK (Capacitor) ────┘                           ├─ /api/    Django
 
 ## Working on this machine
 
-- **The stack on port 8080 is the user's own and holds real student accounts**, imported on 2026-12-08. Never run `docker compose down -v` on it, and don't test on it.
+- **The real data is on the archive Pi now**, at `http://10.26.152.71:8080`: `ssh archive`, then `~/app`. It was moved there on 2026-12-10, from this laptop's stack. The Pi runs `main` and pulls from `sdgniser/app`, tracking only `main`. It's beside the old archive, which Apache still serves on port 80. Never run `docker compose down -v` there, and don't test there, except to look around without logging in.
+- **The laptop's stack on port 8080 is a stale copy**, from 2026-12-10. Don't start it for students. Anything written to it would be lost.
 - **Test in a throwaway stack instead.** Write an env file in the scratchpad with new secrets and `APP_PORT=8081`, then use `docker compose -p niser-verify --env-file <file> up --build -d --wait`. Remove it afterwards with the same options and `down -v`.
 - **Test in a real browser too**, with `mcr.microsoft.com/playwright:v1.65.2-noble` (already downloaded), `--network host` and `npm i playwright@1.65.2` in a scratchpad folder. Check phone (390px), small phone (320px), desktop and dark mode. Without `EMAIL_HOST`, signup codes are in the backend's log.
 - **Backend tests:** `backend/.venv/bin/python manage.py test`, from `backend/`.

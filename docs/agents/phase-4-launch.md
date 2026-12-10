@@ -7,7 +7,8 @@ Every step here touches a live service. Confirm each one with the user.
 ## Tasks
 
 - [ ] **Before the pilot APK:** an update check, and apps that follow the server to a new address ([below](#moving-the-server)). APKs installed without them can never do either.
-- [ ] Deploy on port 8080 beside the live archive. Pilot with a small group.
+- [x] Deploy on port 8080 beside the live archive. Done on 2026-12-10, on the archive Pi (`ssh archive`, `~/app`), with the laptop's data restored. The counts and downloads were checked.
+- [ ] Pilot with a small group.
 - [ ] Nightly backups of the database and media, kept on another machine. **Test a restore.** The steps are in the [main README](../../README.md#8-back-it-up-every-night), and worked on a throwaway stack.
 - [ ] Create admin accounts and agree who moderates.
 - [ ] Sign the APK and offer it for download from the site. The signing key must be backed up and never committed: without it, installed apps can't be updated.
@@ -38,6 +39,15 @@ The APK has the server's address built in, so a new address would otherwise mean
 4. Then switch it off. Apps not opened in that time can't connect, and need the new APK.
 
 The "moved" answer comes over plain HTTP, so whoever runs the Wi-Fi could fake it. They can already fake any answer, so this adds no new risk.
+
+## The archive Pi
+
+A Raspberry Pi 4 (8 GB) on Debian 13 arm64, at 10.26.152.71. The old archive runs on it under Apache, on port 80, with its own Postgres on localhost. This app runs beside it in Docker, on port 8080.
+
+- **It runs on an SD card,** a 32 GB card from 2023, with about 14 GB free after the move. SD cards wear out and corrupt without warning, so backups off the machine come before the pilot. A USB 3 SSD would fix both wear and space.
+- **Don't use the README's backup script unchanged here.** It keeps 14 full copies of the uploads (over 10 GB), which would fill the card. Keep only the database dumps on the Pi, and copy the uploads to another machine with `rsync`, which sends only new files.
+- **The first build takes about 10 minutes** on the Pi. Afterwards, `docker builder prune -f` frees about 0.7 GB.
+- **Sudo needs a password,** so the user runs anything that needs it.
 
 ## Needed from the user
 
