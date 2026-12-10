@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatSize, matchedInstructors, searchCourses } from './archive';
+import { formatSize, matchedInstructors, move, searchCourses, uploadProblem } from './archive';
 
 const courses = [
   { code: 'M101', formerly: '', name: 'Mathematics I', school: 'SMS', instructors: ['Anil Kumar'], files: 3 },
@@ -49,5 +49,37 @@ describe('matchedInstructors', () => {
 describe('formatSize', () => {
   it('is short', () => {
     expect([300, 150_000, 5_400_000].map(formatSize)).toEqual(['1 KB', '146 KB', '5.1 MB']);
+  });
+});
+
+describe('uploadProblem', () => {
+  const file = (name: string, size = 1000) => ({ name, size });
+
+  it('takes one file of any kind, or several photos', () => {
+    expect(uploadProblem([file('notes.pdf')])).toBe('');
+    expect(uploadProblem([file('1.JPG'), file('2.jpeg'), file('3.png'), file('4.webp')])).toBe('');
+  });
+
+  it('only makes photos into one PDF', () => {
+    expect(uploadProblem([file('1.jpg'), file('2.pdf')])).toMatch(/Only photos/);
+  });
+
+  it('has a limit on pages and size', () => {
+    expect(uploadProblem(Array.from({ length: 31 }, (_, n) => file(`${n}.jpg`)))).toMatch(/Up to 30/);
+    expect(uploadProblem([file('big.pdf', 51 * 1024 * 1024)])).toMatch(/That file is too big/);
+  });
+
+  it("doesn't hold photos to the size limit, as they're shrunk first", () => {
+    expect(uploadProblem([file('1.jpg', 30 * 1024 * 1024), file('2.jpg', 30 * 1024 * 1024)])).toBe('');
+    expect(uploadProblem([file('huge.png', 60 * 1024 * 1024)])).toBe('');
+  });
+});
+
+describe('move', () => {
+  it('swaps with a neighbour, and stays put at the ends', () => {
+    expect(move(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c']);
+    expect(move(['a', 'b', 'c'], 2, -1)).toEqual(['a', 'c', 'b']);
+    expect(move(['a', 'b', 'c'], 0, -1)).toEqual(['a', 'b', 'c']);
+    expect(move(['a', 'b', 'c'], 2, 1)).toEqual(['a', 'b', 'c']);
   });
 });

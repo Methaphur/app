@@ -1,19 +1,29 @@
+import DownIcon from '@mui/icons-material/ArrowDownward';
+import UpIcon from '@mui/icons-material/ArrowUpward';
+import RemoveIcon from '@mui/icons-material/Close';
 import UploadIcon from '@mui/icons-material/UploadFileOutlined';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormHelperText from '@mui/material/FormHelperText';
+import IconButton from '@mui/material/IconButton';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemText from '@mui/material/ListItemText';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useRef, useState } from 'react';
-import { formatSize, UPLOAD_TYPES, uploadFile } from '../../api/archive';
+import {
+  formatSize, isPhoto, MAX_UPLOAD_BYTES, move, PHOTO_TYPES, UPLOAD_TYPES, uploadFile, uploadProblem,
+} from '../../api/archive';
 import { ApiError } from '../../api/client';
 import { Field } from '../../components/Fields';
 import Form from '../../components/Form';
 import { useForm } from '../../components/useForm';
 import { useBackHandler } from '../../navigation/back';
+import { photosToPdf } from './photoPdf';
 
 const NAMES = ['Midsem', 'Endsem', 'Quiz 1', 'Quiz 2', 'Assignment 1', 'Notes', 'Slides', 'Textbook'];
 
@@ -22,24 +32,64 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [anonymous, setAnonymous] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
+  // One file of any kind, or photos of a paper's pages. Photos always become a PDF.
+  const [files, setFiles] = useState<File[]>([]);
+  const [progress, setProgress] = useState('');
   const [done, setDone] = useState('');
   const picker = useRef<HTMLInputElement>(null);
+  const adder = useRef<HTMLInputElement>(null);
+  const pages = files.length > 1;
+  const asPdf = files.length > 0 && files.every(isPhoto);
+  const problem = uploadProblem(files);
 
   const form = useForm(
     async () => {
-      if (!file) throw new ApiError(400, 'Choose a file first.', { file: 'Choose a file.' });
-      await uploadFile(semester, { name, description, anonymous, file });
+      if (files.length === 0) throw new ApiError(400, 'Choose a file first.', { file: 'Choose a file.' });
+      if (problem) throw new ApiError(400, problem, { file: problem });
+      let file = files[0];
+      if (asPdf) {
+        try {
+          file = await photosToPdf(files, (made) => setProgress(`Making the PDF: page ${made} of ${files.length}`));
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "We couldn't make the PDF.";
+          throw new ApiError(400, message, { file: message });
+        } finally {
+          setProgress('');
+        }
+        if (file.size > MAX_UPLOAD_BYTES) {
+          throw new ApiError(400, 'The PDF is too big. Try fewer photos at a time.', { file: 'The PDF is over 50 MB.' });
+        }
+      }
+      setProgress('Uploading');
+      try {
+        await uploadFile(semester, { name, description, anonymous, file });
+      } finally {
+        setProgress('');
+      }
     },
     () => {
       setDone(name);
       setName('');
       setDescription('');
-      setFile(null);
+      setFiles([]);
       setOpen(false);
       onUploaded();
     },
   );
+
+  const picked = (list: FileList | null, keep: File[]) => {
+    setFiles([...keep, ...Array.from(list ?? [])]);
+    form.clear();
+  };
+
+  const helper = form.fields.file ?? problem ?? '';
+  const describe = pages
+    ? `These ${files.length} photos will become one PDF, in this order.`
+    : asPdf
+      ? `${files[0].name}, which will become a PDF`
+      : files.length === 1
+        ? `${files[0].name} (${formatSize(files[0].size)})`
+        : 'A PDF, photos or a document, up to 50 MB. Photos become a PDF, one page each.';
 
   // Not while it's sending, as Cancel isn't either.
   useBackHandler(open, () => {
@@ -67,19 +117,71 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
               ref={picker}
               type="file"
               accept={UPLOAD_TYPES}
+              multiple
               hidden
               aria-label="File"
               onChange={(event) => {
-                setFile(event.target.files?.[0] ?? null);
+                picked(event.target.files, []);
                 // So that picking the same file again still counts.
                 event.target.value = '';
               }}
             />
-            <Button variant="outlined" onClick={() => picker.current?.click()}>
-              {file ? 'Choose another file' : 'Choose a file'}
-            </Button>
-            <FormHelperText error={Boolean(form.fields.file)} sx={{ overflowWrap: 'anywhere' }}>
-              {form.fields.file ?? (file ? `${file.name} (${formatSize(file.size)})` : 'A PDF, image or document, up to 50 MB')}
+            <input
+              ref={adder}
+              type="file"
+              accept={PHOTO_TYPES}
+              multiple
+              hidden
+              aria-label="More photos"
+              onChange={(event) => {
+                picked(event.target.files, files);
+                event.target.value = '';
+              }}
+            />
+            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+              <Button variant="outlined" onClick={() => picker.current?.click()} disabled={form.busy}>
+                {files.length ? 'Choose again' : 'Choose files'}
+              </Button>
+              {asPdf && (
+                <Button onClick={() => adder.current?.click()} disabled={form.busy}>Add more photos</Button>
+              )}
+            </Stack>
+            {pages && (
+              <List dense disablePadding sx={{ mt: 1.5, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                {files.map((file, index) => (
+                  <ListItem
+                    key={`${index}-${file.name}`}
+                    divider={index < files.length - 1}
+                    sx={{ pr: 16 }}
+                    secondaryAction={
+                      <>
+                        <IconButton size="small" aria-label={`Move page ${index + 1} up`} disabled={form.busy || index === 0}
+                          onClick={() => setFiles(move(files, index, -1))}>
+                          <UpIcon fontSize="small" />
+                        </IconButton>
+                        <IconButton size="small" aria-label={`Move page ${index + 1} down`}
+                          disabled={form.busy || index === files.length - 1}
+                          onClick={() => setFiles(move(files, index, 1))}>
+                          <DownIcon fontSize="small" />
+                        </IconButton>
+                        <IconButton size="small" aria-label={`Remove page ${index + 1}`} disabled={form.busy}
+                          onClick={() => setFiles(files.filter((_, at) => at !== index))}>
+                          <RemoveIcon fontSize="small" />
+                        </IconButton>
+                      </>
+                    }
+                  >
+                    <ListItemText
+                      primary={`Page ${index + 1}`}
+                      secondary={file.name}
+                      secondaryTypographyProps={{ noWrap: true }}
+                    />
+                  </ListItem>
+                ))}
+              </List>
+            )}
+            <FormHelperText error={Boolean(helper)} sx={{ overflowWrap: 'anywhere' }}>
+              {helper || progress || describe}
             </FormHelperText>
           </div>
           <Field

@@ -117,7 +117,7 @@ In the admin site:
 2. **Add the courses**, under **Courses**. Tick **Appr**, or they stay hidden. Students can also suggest courses and semesters, which appear once you tick **Appr** under **Courses** or **Itrs**.
 3. **Check the choices for listings**, under **Listing types**, **Conditions** and **Locations**. They're already filled in.
 4. **Add the clubs and venues**, under **Clubs** and **Venues**. Students must sign up before you can make them a club's managers, who post its events. Add exam weeks and holidays under **Periods**, so that they show on the calendar.
-5. **Choose moderators.** Once they've signed up in the app, find them under **Users**, tick **Staff status**, and give them the permissions they need.
+5. **Choose moderators.** Once they've signed up in the app, find them under **Users**, tick **Staff status**, and add them to a group that holds the permissions they need, such as **Moderators**. Don't give moderators permission to change users: the user form includes **Superuser status**, so they could make themselves full admins.
 
 To bring in everything from the old archive instead, see [The import](docs/agents/phase-2-archive.md#the-import).
 
@@ -184,7 +184,7 @@ To release a version:
    ```bash
    n=1
    curl -fL -o downloads/niser-app.apk https://github.com/sdgniser/app/releases/download/apk-$n/niser-app.apk
-   grep -q '^APK_VERSION=' .env || echo 'APK_VERSION=0' >> .env
+   grep -q '^APK_VERSION=' .env || printf '\nAPK_VERSION=0\n' >> .env
    sed -i "s/^APK_VERSION=.*/APK_VERSION=$n/" .env
    docker compose up -d --wait
    ```
