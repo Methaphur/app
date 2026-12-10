@@ -512,6 +512,7 @@ flowchart TB
 | **Mess menu** | Fetched straight from a published Google Sheet, parsed with PapaParse, with the last copy kept in `localStorage` for when it's offline |
 | **Shared post UI** | `components/posts/`: filters, results, detail view, owner actions, photo and contact fields, used by Lost & Found, Listings and Careers |
 | **Layout** | A bottom navigation bar under 900 px, a 232 px side rail above. Safe-area padding for phones with notches |
+| **Light and dark** | [`theme.ts`](../frontend/src/theme.ts) has both, chosen by a class on `<html>`. The You page offers System, Light and Dark ([`ThemeChoice.tsx`](../frontend/src/components/ThemeChoice.tsx)). MUI keeps the choice in `localStorage` (`mui-mode`). A script in `index.html` sets the class before the app starts, so the other theme never flashes. `ThemeColor` colours the browser's bar to match |
 
 ---
 

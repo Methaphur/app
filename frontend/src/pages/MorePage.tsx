@@ -12,6 +12,7 @@ import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { logout } from '../api/auth';
+import ThemeChoice from '../components/ThemeChoice';
 import { useUnread } from '../components/useUnread';
 import { useAuthStore } from '../datastore/authStore';
 import { SERVER, fetchAppInfo } from '../native/server';
@@ -65,6 +66,8 @@ export default function MorePage() {
           </Stack>
         </Stack>
       )}
+
+      <ThemeChoice />
 
       <Stack spacing={1}>
         <Typography variant="h2">Also useful</Typography>

@@ -1,20 +1,25 @@
 import { createTheme } from '@mui/material/styles';
 
+/** Each scheme's page colour, which index.html also gives the browser's bar. */
+export const BACKGROUNDS = { light: '#FAF7F3', dark: '#14110E' } as const;
+
 // NISER orange is #F7941D. It's too pale to read on white, so the light theme
 // uses a darker shade of it.
 export const theme = createTheme({
-  cssVariables: true,
+  // A class on <html>, rather than the system's setting alone, so that people can
+  // choose light or dark on the You page. index.html sets it before the app starts.
+  cssVariables: { colorSchemeSelector: 'class' },
   colorSchemes: {
     light: {
       palette: {
         primary: { main: '#A84B00' },
-        background: { default: '#FAF7F3', paper: '#FFFFFF' },
+        background: { default: BACKGROUNDS.light, paper: '#FFFFFF' },
       },
     },
     dark: {
       palette: {
         primary: { main: '#F7941D' },
-        background: { default: '#14110E', paper: '#1E1A16' },
+        background: { default: BACKGROUNDS.dark, paper: '#1E1A16' },
       },
     },
   },

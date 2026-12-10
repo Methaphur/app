@@ -69,4 +69,4 @@ APK (Capacitor) ────┘                           ├─ /api/    Django
 
 ## To do, outside the phases
 
-- [ ] **Light and dark toggle:** let people choose light, dark or follow the system, and remember the choice. Today the theme only follows the system ([theme.ts](../../frontend/src/theme.ts)).
+- [x] **Light and dark toggle:** the You page offers System, Light and Dark, and remembers the choice ([ThemeChoice.tsx](../../frontend/src/components/ThemeChoice.tsx)). Checked in Chromium; needs a phone test.

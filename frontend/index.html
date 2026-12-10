@@ -8,6 +8,17 @@
     <meta name="theme-color" content="#FAF7F3" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#14110E" media="(prefers-color-scheme: dark)" />
     <title>NISER App</title>
+    <script>
+      // The light or dark theme chosen on the You page, set before the app starts so
+      // that it doesn't flash the other one. Keep in step with MUI's InitColorSchemeScript.
+      (function () {
+        try {
+          var mode = localStorage.getItem('mui-mode') || 'system';
+          var dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.add(dark ? 'dark' : 'light');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
