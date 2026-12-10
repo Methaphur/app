@@ -13,7 +13,7 @@ LINE = 75
 
 def escape(text):
     return (
-        text.replace('\\', '\\\\').replace(';', '\;').replace(',', '\\,')
+        text.replace('\\', '\\\\').replace(';', '\\;').replace(',', '\\,')
         .replace('\r\n', '\n').replace('\r', '\n').replace('\n', '\\n')
     )
 
