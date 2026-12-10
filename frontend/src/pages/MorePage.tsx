@@ -11,6 +11,7 @@ import { Link } from 'react-router-dom';
 import { logout } from '../api/auth';
 import { useUnread } from '../components/useUnread';
 import { useAuthStore } from '../datastore/authStore';
+import BatchAndSchool from './BatchAndSchool';
 
 const LINKS = [
   { label: 'Canteen menu', url: 'https://www.niser.ac.in/hostels/canteenmenu/' },
@@ -40,6 +41,7 @@ export default function MorePage() {
               </ListItemButton>
             </List>
           </Paper>
+          <BatchAndSchool />
           <Button variant="outlined" onClick={logout} sx={{ alignSelf: 'start' }}>Log out</Button>
         </Stack>
       ) : (

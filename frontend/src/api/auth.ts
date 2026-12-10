@@ -1,4 +1,4 @@
-import { useAuthStore, type Session } from '../datastore/authStore';
+import { useAuthStore, type Session, type User } from '../datastore/authStore';
 import { api } from './client';
 
 interface SignupDetails {
@@ -34,3 +34,15 @@ export async function logout() {
   api('POST', 'auth/logout/').catch(() => {});
   useAuthStore.getState().setSession(null);
 }
+
+export interface Me extends User {
+  /** The year they joined NISER, if they've said. */
+  batch: number | null;
+  /** Their school's abbreviation, or "". */
+  school: string;
+}
+
+export const getMe = () => api<Me>('GET', 'auth/me/');
+
+export const updateProfile = (changes: { batch?: number | null; school?: string }) =>
+  api<Me>('PATCH', 'auth/me/', changes);

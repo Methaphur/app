@@ -8,7 +8,9 @@ from django.core.cache import cache
 from django.test import TestCase
 from django.utils import timezone
 
-from .models import EmailCode, User
+from knox.models import get_token_model
+
+from .models import Batch, EmailCode, Profile, School, User
 
 EMAIL = 'student@niser.ac.in'
 PASSWORD = 'correct-horse-7'
@@ -141,7 +143,9 @@ class LoginTests(AuthTestCase):
 
     def test_log_in_and_out(self):
         first, second = self.login().json()['token'], self.login(EMAIL.upper()).json()['token']
-        self.assertEqual(self.me(first).json(), {'id': self.user.pk, 'name': 'A Student', 'email': EMAIL})
+        self.assertEqual(self.me(first).json(), {
+            'id': self.user.pk, 'name': 'A Student', 'email': EMAIL, 'batch': None, 'school': '',
+        })
         self.assertEqual(self.post('logout', {}, first).status_code, 204)
         self.assertEqual(self.me(first).status_code, 401)
         self.assertEqual(self.me(second).status_code, 200)
@@ -172,6 +176,45 @@ class LoginTests(AuthTestCase):
 
     def test_me_needs_login(self):
         self.assertEqual(self.client.get('/api/auth/me/').status_code, 401)
+        self.assertEqual(self.client.patch('/api/auth/me/', {'batch': 2023}, content_type='application/json').status_code, 401)
+
+
+class ProfileTests(AuthTestCase):
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user(EMAIL, password=PASSWORD, name='A Student')
+        _, self.token = get_token_model().objects.create(self.user)
+        School.objects.create(abbr='SPS', name='School of Physical Sciences', appr=True)
+
+    def patch(self, data):
+        return self.client.patch('/api/auth/me/', data, content_type='application/json',
+                                 headers={'authorization': f'Token {self.token}'})
+
+    def test_batch_and_school_start_unset(self):
+        data = self.me(self.token).json()
+        self.assertEqual((data['name'], data['batch'], data['school']), ('A Student', None, ''))
+
+    def test_setting_and_clearing_them(self):
+        response = self.patch({'batch': 2023, 'school': 'sps'})
+        self.assertEqual((response.json()['batch'], response.json()['school']), (2023, 'SPS'))
+        profile = Profile.objects.get(user=self.user)
+        self.assertEqual((profile.batch.name, profile.school.abbr), (23, 'SPS'))
+        # One at a time leaves the other.
+        self.assertEqual(self.patch({'batch': None}).json()['school'], 'SPS')
+        data = self.patch({'school': ''}).json()
+        self.assertEqual((data['batch'], data['school']), (None, ''))
+
+    def test_batches_are_shared(self):
+        Batch.objects.create(name=23)
+        self.patch({'batch': 2023})
+        self.assertEqual(Batch.objects.count(), 1)
+
+    def test_rejects_unknown_years_and_schools(self):
+        next_year = timezone.localdate().year + 1
+        for data in ({'batch': 2006}, {'batch': next_year}, {'batch': 'soon'}, {'school': 'XYZ'}):
+            with self.subTest(data):
+                self.assertEqual(self.patch(data).status_code, 400)
+        self.assertIsNone(Profile.objects.get(user=self.user).batch)
 
 
 class ResetTests(AuthTestCase):

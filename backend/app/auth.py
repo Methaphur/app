@@ -18,6 +18,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from knox.models import get_token_model
 from rest_framework import serializers
 from rest_framework.exceptions import APIException, Throttled
@@ -26,7 +27,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
-from .models import EmailCode, User, UserManager
+from .models import Batch, EmailCode, School, User, UserManager
 
 logger = logging.getLogger(__name__)
 
@@ -132,6 +133,39 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id', 'name', 'email']
+
+
+# NISER's first batch joined in 2007.
+FIRST_BATCH = 2007
+
+
+class ProfileSerializer(serializers.Serializer):
+    """Optional details, used to show what others in someone's batch find useful."""
+    batch = serializers.IntegerField(allow_null=True, required=False)
+    school = serializers.CharField(allow_blank=True, required=False)
+
+    def validate_batch(self, year):
+        if year is not None and not FIRST_BATCH <= year <= timezone.localdate().year:
+            raise serializers.ValidationError('Choose the year you joined NISER.')
+        return year
+
+    def validate_school(self, abbr):
+        if not abbr:
+            return None
+        school = School.objects.filter(abbr__iexact=abbr).first()
+        if school is None:
+            raise serializers.ValidationError('Choose a school.')
+        return school
+
+
+def describe_me(user):
+    profile = user.profile
+    return {
+        **UserSerializer(user).data,
+        # Batches are kept as the last two digits of the year.
+        'batch': 2000 + profile.batch.name if profile.batch else None,
+        'school': profile.school.abbr if profile.school else '',
+    }
 
 
 # --- Views ---
@@ -250,4 +284,19 @@ class Me(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response(UserSerializer(request.user).data)
+        return Response(describe_me(request.user))
+
+    def patch(self, request):
+        serializer = ProfileSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        profile = request.user.profile
+        data = serializer.validated_data
+        if 'batch' in data:
+            year = data['batch']
+            profile.batch = None if year is None else (
+                Batch.objects.filter(name=year % 100).first() or Batch.objects.create(name=year % 100)
+            )
+        if 'school' in data:
+            profile.school = data['school']
+        profile.save(update_fields=['batch', 'school'])
+        return Response(describe_me(request.user))
