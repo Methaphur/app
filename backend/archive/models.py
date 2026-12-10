@@ -4,7 +4,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
-from app.models import Course
+from app.models import Batch, Course, School
 from .views_utils import genURL
 
 ITEM_TYPES = [
@@ -158,3 +158,23 @@ class LeaderboardRound(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class CourseOpens(models.Model):
+    """
+    How often a course's files were opened in a week, by students of one batch and
+    school. Who opened them is never kept. Both are null for people who are logged
+    out or haven't said.
+    """
+
+    course = models.ForeignKey(Course, on_delete=models.CASCADE)
+    week = models.DateField(help_text='Its Monday.', db_index=True)
+    batch = models.ForeignKey(Batch, null=True, blank=True, on_delete=models.CASCADE)
+    school = models.ForeignKey(School, null=True, blank=True, on_delete=models.CASCADE)
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name_plural = 'course opens'
+
+    def __str__(self):
+        return f'{self.course.code}, week of {self.week}'

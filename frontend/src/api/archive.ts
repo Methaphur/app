@@ -104,6 +104,14 @@ export const getCourse = (code: string) => api<Course>('GET', course(code));
 export const getLeaderboard = (round?: string) =>
   api<Leaderboard>('GET', `archive/leaderboard/${round ? `?round=${encodeURIComponent(round)}` : ''}`);
 
+export const getPopular = () =>
+  api<{ label: string; courses: { code: string; name: string }[] }>('GET', 'archive/popular/');
+
+/** Counts towards "Popular with your batch". Never waits, and never fails. */
+export function markOpened(file: number) {
+  api('POST', `archive/files/${file}/opened/`).catch(() => {});
+}
+
 export const suggestCourse = (details: { code: string; name: string; school: string }) =>
   api('POST', 'archive/courses/', details);
 

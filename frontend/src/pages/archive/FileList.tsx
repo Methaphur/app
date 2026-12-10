@@ -9,7 +9,7 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import { useState } from 'react';
-import { FILE_REPORT_REASONS, formatSize, reportFile, type ArchiveFile } from '../../api/archive';
+import { FILE_REPORT_REASONS, formatSize, markOpened, reportFile, type ArchiveFile } from '../../api/archive';
 import { serverUrl } from '../../api/client';
 import ReportDialog from './ReportDialog';
 
@@ -43,6 +43,7 @@ export default function FileList({ files }: { files: ArchiveFile[] }) {
                 target="_blank"
                 rel="noreferrer"
                 disabled={file.size === null}
+                onClick={() => markOpened(file.id)}
               >
                 <ListItemIcon sx={{ minWidth: 40 }}>{icon(file.type)}</ListItemIcon>
                 <ListItemText

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Comment, CommentReport, Item, ItemReport, Itr, LeaderboardRound
+from .models import Comment, CommentReport, CourseOpens, Item, ItemReport, Itr, LeaderboardRound
 
 
 @admin.register(Itr)
@@ -48,3 +48,13 @@ class LeaderboardRoundAdmin(admin.ModelAdmin):
     """Adding a round starts the leaderboard again from zero. Past rounds stay on the leaderboard page."""
 
     list_display = ('name', 'start')
+
+
+@admin.register(CourseOpens)
+class CourseOpensAdmin(admin.ModelAdmin):
+    """What "Popular with your batch" is worked out from."""
+
+    list_display = ('course', 'week', 'batch', 'school', 'count')
+    list_filter = ('week', 'school')
+    list_select_related = ('course', 'batch', 'school')
+    search_fields = ('course__code',)

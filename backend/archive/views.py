@@ -16,6 +16,7 @@ from django.shortcuts import get_object_or_404
 from django.utils.http import content_disposition_header
 from django.utils.text import slugify
 from django.views.decorators.http import require_safe
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -25,6 +26,7 @@ from app.throttling import ContributionThrottle
 
 from .leaderboard import TOP, standings, started_rounds
 from .models import Comment, CommentReport, Item, ItemReport, Itr
+from .popular import count_open, popular
 from .serializers import (
     CommentReportSerializer, CommentSerializer, CourseSerializer, ItemReportSerializer,
     ItemSerializer, ItrSerializer,
@@ -59,6 +61,15 @@ def visible_comments():
 class ArchiveThrottle(ContributionThrottle):
     scope = 'archive-contribution'
     rate = '60/hour'
+
+
+class OpenThrottle(ContributionThrottle):
+    scope = 'archive-open'
+    rate = '120/hour'
+
+
+def profile_of(user):
+    return user.profile if user.is_authenticated else None
 
 
 class ArchiveView(APIView):
@@ -187,6 +198,25 @@ def download(request, pk, name):
     for header, value in headers.items():
         response[header] = value
     return response
+
+
+class Popular(ArchiveView):
+    """Courses that others in the user's batch, or else everyone, are opening."""
+
+    def get(self, request):
+        label, courses = popular(visible_courses(), profile_of(request.user))
+        return Response({'label': label, 'courses': [{'code': c.code, 'name': c.name} for c in courses]})
+
+
+class FileOpened(ArchiveView):
+    """The app says when someone opens a file. Only a count is kept, never who."""
+    permission_classes = [AllowAny]
+    throttle_classes = [OpenThrottle]
+
+    def post(self, request, pk):
+        item = get_object_or_404(visible_items().select_related('itr__course'), pk=pk)
+        count_open(item.itr.course, profile_of(request.user))
+        return Response(status=204)
 
 
 class Leaderboard(ArchiveView):

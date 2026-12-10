@@ -15,9 +15,10 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 from knox.models import get_token_model
 
-from app.models import Course, User
+from app.models import Batch, Course, School, User
 
-from .models import Comment, CommentReport, Item, ItemReport, Itr, LeaderboardRound
+from .models import Comment, CommentReport, CourseOpens, Item, ItemReport, Itr, LeaderboardRound
+from .popular import monday
 from .tests import make_course, make_item, make_itr
 
 PDF = b'%PDF-1.7 pretend'
@@ -376,3 +377,72 @@ class LeaderboardTests(ArchiveTestCase):
         self.assertEqual(self.board(round=999).status_code, 404)
         LeaderboardRound.objects.all().delete()
         self.assertEqual(self.board().json(), {'rounds': [], 'round': None, 'leaders': [], 'you': None})
+
+
+class PopularTests(ArchiveTestCase):
+    def setUp(self):
+        super().setUp()
+        self.b23, self.b24 = Batch.objects.create(name=23), Batch.objects.create(name=24)
+        self.sms = self.course.school
+        self.sps = School.objects.create(abbr='SPS', name='School of Physical Sciences', appr=True)
+        self.set_profile(self.user, self.b23, self.sms)
+        self.courses = {code: make_course(code, name=code) for code in ('M201', 'M202', 'P101', 'P102')}
+
+    def set_profile(self, user, batch, school):
+        profile = user.profile
+        profile.batch, profile.school = batch, school
+        profile.save()
+
+    def opens(self, code, count, batch=None, school=None, weeks_ago=0):
+        course = self.course if code == 'M101' else self.courses[code]
+        week = monday(timezone.localdate()) - timedelta(weeks=weeks_ago)
+        CourseOpens.objects.create(course=course, week=week, batch=batch, school=school, count=count)
+
+    def popular(self, user=None):
+        data = self.request('get', 'popular/', user=user).json()
+        return data['label'], [each['code'] for each in data['courses']]
+
+    def test_opening_a_file_counts_for_the_batch_and_school(self):
+        item = make_item(self.itr)
+        self.assertEqual(self.request('post', f'files/{item.pk}/opened/', user=self.user).status_code, 204)
+        self.request('post', f'files/{item.pk}/opened/', user=self.user)
+        self.request('post', f'files/{item.pk}/opened/')
+        rows = CourseOpens.objects.order_by('-count').values_list('course__code', 'week', 'batch', 'school', 'count')
+        week = monday(timezone.localdate())
+        self.assertEqual(list(rows), [('M101', week, self.b23.pk, self.sms.pk, 2), ('M101', week, None, None, 1)])
+        # Only counts: nothing links a row to a person.
+        self.assertFalse(any(field.related_model is User for field in CourseOpens._meta.get_fields()))
+
+    def test_hidden_files_and_too_many_opens(self):
+        hidden = make_item(make_itr(self.course, year='2025', appr=False))
+        self.assertEqual(self.request('post', f'files/{hidden.pk}/opened/').status_code, 404)
+        item = make_item(self.itr)
+        cache.clear()
+        with patch('archive.views.OpenThrottle.rate', '2/hour'):
+            statuses = [self.request('post', f'files/{item.pk}/opened/').status_code for _ in range(3)]
+        self.assertEqual(statuses, [204, 204, 429])
+
+    def test_batch_and_school_first_then_batch_then_everyone(self):
+        self.opens('M201', 5, self.b23, self.sms)
+        self.opens('M202', 9, self.b23, self.sps)
+        self.opens('P101', 50, self.b24, self.sps)
+        self.opens('P102', 1)
+        with patch('archive.popular.SHOW', 3):
+            self.assertEqual(self.popular(self.user), ('Popular with B23 · SMS', ['M201', 'M202', 'P101']))
+        self.assertEqual(self.popular(self.user), ('Popular with B23 · SMS', ['M201', 'M202', 'P101', 'P102']))
+        self.assertEqual(self.popular(), ('Popular in the archive', ['P101', 'M202', 'M201', 'P102']))
+
+    def test_batch_alone_and_nothing_at_all(self):
+        self.assertEqual(self.popular(self.user), ('', []))
+        self.set_profile(self.user, self.b23, None)
+        self.opens('M202', 2, self.b23, self.sps)
+        self.opens('M201', 3, self.b23, self.sms)
+        self.opens('M201', 4, self.b23, self.sps)
+        self.assertEqual(self.popular(self.user), ('Popular with B23', ['M201', 'M202']))
+
+    def test_only_the_last_eight_weeks_and_visible_courses(self):
+        self.opens('M201', 5, weeks_ago=7)
+        self.opens('M202', 50, weeks_ago=8)
+        self.opens('P101', 50)
+        Course.objects.filter(code='P101').update(appr=False)
+        self.assertEqual(self.popular(), ('Popular in the archive', ['M201']))

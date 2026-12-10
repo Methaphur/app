@@ -3,6 +3,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import InputAdornment from '@mui/material/InputAdornment';
+import MuiLink from '@mui/material/Link';
 import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
@@ -14,8 +15,10 @@ import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { getCourses, matchedInstructors, searchCourses } from '../../api/archive';
+import { getCourses, getPopular, matchedInstructors, searchCourses } from '../../api/archive';
 import LoadError from '../../components/LoadError';
+import { useMe } from '../../components/useMe';
+import { useAuthStore } from '../../datastore/authStore';
 
 export default function ArchivePage() {
   // Also kept in the address, so that coming back from a course keeps the search.
@@ -32,6 +35,9 @@ export default function ArchivePage() {
   };
 
   const { data, error, refetch } = useQuery({ queryKey: ['archive', 'courses'], queryFn: getCourses });
+  const userId = useAuthStore((state) => state.session?.user.id);
+  const { data: popular } = useQuery({ queryKey: ['archive', 'popular', userId], queryFn: getPopular });
+  const { data: me } = useMe();
   const found = data && searchCourses(data.courses, search, school);
   const schools = data?.schools.filter(({ abbr }) => data.courses.some((course) => course.school === abbr));
 
@@ -80,6 +86,30 @@ export default function ArchivePage() {
               onClick={() => filter(search, abbr === school ? '' : abbr)}
             />
           ))}
+        </Stack>
+      )}
+
+      {!search && !school && popular && popular.courses.length > 0 && (
+        <Stack spacing={1}>
+          <Typography variant="h2" component="h2">{popular.label}</Typography>
+          <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap' }}>
+            {popular.courses.map(({ code, name }) => (
+              <Chip
+                key={code}
+                component={Link}
+                to={`/archive/${encodeURIComponent(code)}`}
+                clickable
+                variant="outlined"
+                label={<><strong>{code}</strong> {name}</>}
+                sx={{ maxWidth: '100%' }}
+              />
+            ))}
+          </Stack>
+          {me && (me.batch === null || !me.school) && (
+            <Typography variant="body2" color="text.secondary">
+              <MuiLink component={Link} to="/more">Add your batch and school</MuiLink> to see what your batch is opening.
+            </Typography>
+          )}
         </Stack>
       )}
 
