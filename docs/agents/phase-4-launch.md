@@ -12,7 +12,8 @@ Every step here touches a live service. Confirm each one with the user.
 - [ ] Nightly backups of the database and media, kept on another machine. **Test a restore.** The steps are in the [main README](../../README.md#8-back-it-up-every-night), and worked on a throwaway stack.
 - [ ] Create admin accounts and agree who moderates.
   - [x] A **Moderators** group is on the Pi, made on 2026-12-10, with 43 permissions. They can approve, edit and add courses and semesters; hide, edit or delete files, comments, reports, posts and events; and set up clubs, venues and periods. They can only view users, because the user form includes **Superuser**. They can't delete courses or semesters, which would delete their files, and they can't see offers, bids or notifications. This was checked with a pretend moderator. A backup restore brings the group back. To make it again, see `moderators.py` in `~/niser-backups` on the Pi.
-  - [ ] The user: choose the moderators. For each, tick **Staff status** and add them to **Moderators**.
+  - [x] On 2026-12-10, the people in `MODERATOR_EMAILS` were given roles: 2 full admins (superusers) and 1 moderator, in **Moderators**. Names stay out of this public repo; the admin site lists them under **Users**, filtered by staff status.
+  - [ ] Add more moderators as they're chosen: tick **Staff status** and add them to **Moderators**.
 - [ ] Sign the APK and offer it for download from the site. The signing key must be backed up and never committed: without it, installed apps can't be updated.
   - [x] The **Release APK** workflow builds a signed APK numbered by its run, and publishes it as a GitHub release. Release builds were checked locally, signed with the real key.
   - [x] The server serves `downloads/niser-app.apk`, and offers it when `APK_VERSION` is set: the website on **You**, and apps as an update.
