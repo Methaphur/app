@@ -56,7 +56,7 @@ APK (Capacitor) ────┘                           ├─ /api/    Django
 - **Backend tests:** `backend/.venv/bin/python manage.py test`, from `backend/`.
 - **Android builds:** there's no Java or Android SDK here. Use `ghcr.io/cirruslabs/android-sdk:36` with `--network host`, `-e JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true` (otherwise Gradle's download times out), a `niser-gradle-cache` volume for `/root/.gradle`, and `yes | sdkmanager --licenses` first. Then `chown` the build folders back, and delete any APK signed with the real key.
 - **The signing key is in `~/niser-app-signing`.** Never print `password.txt`, and never copy the key into the repo or the scratchpad.
-- **GitHub:** the user pushes, to their fork `Methaphur/app` only. CI results are public through the GitHub API.
+- **GitHub:** this clone, `~/Projects/sdgniser-app`, pushes straight to `sdgniser/app` `main` (`origin`), with no PRs: the user is the only one working on it. Since 2026-12-10, Claude pushes each change once it's committed and tested. The old clone, `~/Projects/app`, pushes to the fork `Methaphur/app`; don't use it. A push doesn't deploy: the Pi takes `main` only when someone pulls there. CI results are public through the GitHub API.
 - Don't print students' emails or other personal details from the archive data.
 
 ## Known limits
@@ -69,4 +69,7 @@ APK (Capacitor) ────┘                           ├─ /api/    Django
 
 ## To do, outside the phases
 
+- [x] **Archive additions without a moderator** (2026-12-10): new courses and semesters appear at once, and adding one goes straight to it. See [phase 2](phase-2-archive.md#tasks).
+- [x] **Add buttons at the top** (2026-12-10): "Add a course" sits beside "Top uploaders", and "Add a semester" sits under the course's name. The semester form starts on the current semester.
+- [x] **Camera in the archive** (2026-12-10): "Take a photo" on phones, with each photo becoming a page of the PDF. See [phase 8](phase-8-archive-features.md#tasks). Needs a phone test.
 - [x] **Light and dark toggle:** the You page offers System, Light and Dark, and remembers the choice ([ThemeChoice.tsx](../../frontend/src/components/ThemeChoice.tsx)). Checked in Chromium; needs a phone test.

@@ -293,6 +293,8 @@ Contributions are welcome! To contribute:
 2. Create a new branch for your feature or bug fix.
 3. Submit a pull request detailing the changes.
 
+Maintainers push straight to `main`. The server runs `main`, but only takes it when someone updates it there ([Look after the server](#look-after-the-server)).
+
 ---
 
 ### Contact
