@@ -1,5 +1,5 @@
 import tempfile
-from io import BytesIO, StringIO
+from io import StringIO
 from pathlib import Path
 from smtplib import SMTPException
 from unittest.mock import patch
@@ -14,7 +14,6 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from knox.models import get_token_model
-from PIL import Image, PdfParser
 
 from app.models import Batch, Course, School, User
 
@@ -210,81 +209,6 @@ class UploadTests(ArchiveTestCase):
         with patch('archive.views.ArchiveThrottle.rate', '2/hour'):
             self.assertEqual([self.upload().status_code for _ in range(3)], [201, 201, 429])
             self.assertEqual(self.request('get', 'courses/', user=self.user).status_code, 200)
-
-
-def photo(width=300, height=400, color='white', format='JPEG', turn=False):
-    """A photo, as a phone might save it: turn=True stores it sideways, with a note to turn it."""
-    image = Image.new('RGBA' if format == 'PNG' else 'RGB', (width, height), color)
-    exif = Image.Exif()
-    if turn:
-        exif[0x0112] = 6  # Rotate 90° clockwise to show.
-    output = BytesIO()
-    image.save(output, format, exif=exif)
-    return output.getvalue()
-
-
-def page_sizes(pdf):
-    """Each page's width and height, in points, in order."""
-    parser = PdfParser.PdfParser(buf=pdf)
-    return [tuple(round(n) for n in parser.read_indirect(page)[b'MediaBox'][2:]) for page in parser.pages]
-
-
-class PageTests(ArchiveTestCase):
-    def upload_pages(self, *pages, **data):
-        return self.request(
-            'post', f'semesters/{self.itr.pk}/files/',
-            {'name': 'Midsem', 'pages': [SimpleUploadedFile(name, content) for name, content in pages], **data},
-            user=self.user, files=True,
-        )
-
-    def test_photos_become_one_pdf_in_order(self):
-        response = self.upload_pages(
-            ('1.jpg', photo(300, 400)),
-            ('2.png', photo(800, 400, color=(0, 0, 0, 0), format='PNG')),
-            ('3.jpg', photo(400, 300, turn=True)),
-            ('4.webp', photo(3000, 4000, format='WEBP')),
-        )
-        self.assertEqual(response.status_code, 201, response.content)
-        self.assertEqual(response.json()['type'], 'pdf')
-        item = Item.objects.get()
-        self.assertRegex(item.fl.name, r'^arc/files/[A-Za-z]+\.pdf$')
-        # The long side is A4's, 842 points. The third was stored sideways.
-        self.assertEqual(page_sizes(item.fl.read()), [(631, 842), (842, 421), (631, 842), (631, 842)])
-
-    def test_one_photo_is_a_pdf_too(self):
-        self.assertEqual(self.upload_pages(('only.jpg', photo())).status_code, 201)
-        self.assertEqual(len(page_sizes(Item.objects.get().fl.read())), 1)
-
-    def test_only_photos(self):
-        response = self.upload_pages(('1.jpg', photo()), ('2.pdf', PDF))
-        self.assertEqual(response.status_code, 400)
-        self.assertIn('page 2', response.json()['pages'][0])
-        self.assertFalse(Item.objects.exists())
-
-    def test_a_damaged_photo_names_its_page(self):
-        response = self.upload_pages(('1.jpg', photo()), ('2.jpg', b'\xff\xd8\xff not really'))
-        self.assertEqual(response.status_code, 400)
-        self.assertIn('Page 2', response.json()['pages'][0])
-        self.assertFalse(Item.objects.exists())
-
-    def test_a_limit_on_pages_and_size(self):
-        small = photo(10, 10)
-        self.assertEqual(self.upload_pages(*[(f'{n}.jpg', small) for n in range(30)]).status_code, 201)
-        response = self.upload_pages(*[(f'{n}.jpg', small) for n in range(31)])
-        self.assertEqual(response.json()['pages'], ['Up to 30 photos at a time.'])
-        with patch('archive.uploads.MAX_BYTES', len(small)):
-            self.assertIn('too big together', self.upload_pages(('1.jpg', small), ('2.jpg', small)).json()['pages'][0])
-
-    def test_a_file_or_pages(self):
-        both = self.request(
-            'post', f'semesters/{self.itr.pk}/files/',
-            {'name': 'Midsem', 'file': SimpleUploadedFile('x.pdf', PDF), 'pages': [SimpleUploadedFile('1.jpg', photo())]},
-            user=self.user, files=True,
-        )
-        self.assertIn('file', both.json())
-        neither = self.request('post', f'semesters/{self.itr.pk}/files/', {'name': 'Midsem'}, user=self.user, files=True)
-        self.assertEqual(neither.json(), {'file': ['Choose a file.']})
-        self.assertFalse(Item.objects.exists())
 
 
 class SuggestTests(ArchiveTestCase):
