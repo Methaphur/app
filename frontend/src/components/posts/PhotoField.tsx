@@ -6,6 +6,7 @@ import FormHelperText from '@mui/material/FormHelperText';
 import Stack from '@mui/material/Stack';
 import { useEffect, useState, type ChangeEvent } from 'react';
 import { serverUrl } from '../../api/client';
+import { HAS_CAMERA_APP } from '../../utils/device';
 
 /** A new photo, the path of the one there already, or none. */
 export type Photo = File | string | null;
@@ -16,9 +17,6 @@ interface Props {
   error?: string;
   optional?: boolean;
 }
-
-// Computers ignore "capture", so there the button would do the same as the other.
-const HAS_CAMERA_APP = window.matchMedia('(pointer: coarse)').matches;
 
 function Picker({ label, icon, capture, onPick }: { label: string; icon: JSX.Element; capture?: boolean; onPick: (file: File) => void }) {
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {

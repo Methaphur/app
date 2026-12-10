@@ -1,5 +1,6 @@
 import DownIcon from '@mui/icons-material/ArrowDownward';
 import UpIcon from '@mui/icons-material/ArrowUpward';
+import CameraIcon from '@mui/icons-material/PhotoCameraOutlined';
 import RemoveIcon from '@mui/icons-material/Close';
 import UploadIcon from '@mui/icons-material/UploadFileOutlined';
 import Alert from '@mui/material/Alert';
@@ -16,13 +17,14 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useRef, useState } from 'react';
 import {
-  formatSize, isPhoto, MAX_UPLOAD_BYTES, move, PHOTO_TYPES, UPLOAD_TYPES, uploadFile, uploadProblem,
+  formatSize, isPhoto, MAX_UPLOAD_BYTES, move, namedAsPhoto, PHOTO_TYPES, UPLOAD_TYPES, uploadFile, uploadProblem,
 } from '../../api/archive';
 import { ApiError } from '../../api/client';
 import { Field } from '../../components/Fields';
 import Form from '../../components/Form';
 import { useForm } from '../../components/useForm';
 import { useBackHandler } from '../../navigation/back';
+import { HAS_CAMERA_APP } from '../../utils/device';
 import { photosToPdf } from './photoPdf';
 
 const NAMES = ['Midsem', 'Endsem', 'Quiz 1', 'Quiz 2', 'Assignment 1', 'Notes', 'Slides', 'Textbook'];
@@ -38,6 +40,7 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
   const [done, setDone] = useState('');
   const picker = useRef<HTMLInputElement>(null);
   const adder = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const pages = files.length > 1;
   const asPdf = files.length > 0 && files.every(isPhoto);
   const problem = uploadProblem(files);
@@ -78,7 +81,7 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
   );
 
   const picked = (list: FileList | null, keep: File[]) => {
-    setFiles([...keep, ...Array.from(list ?? [])]);
+    setFiles([...keep, ...Array.from(list ?? [], namedAsPhoto)]);
     form.clear();
   };
 
@@ -89,7 +92,9 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
       ? `${files[0].name}, which will become a PDF`
       : files.length === 1
         ? `${files[0].name} (${formatSize(files[0].size)})`
-        : 'A PDF, photos or a document, up to 50 MB. Photos become a PDF, one page each.';
+        : HAS_CAMERA_APP
+          ? 'A PDF, photos or a document, up to 50 MB. Photos, picked or taken, become a PDF, one page each.'
+          : 'A PDF, photos or a document, up to 50 MB. Photos become a PDF, one page each.';
 
   // Not while it's sending, as Cancel isn't either.
   useBackHandler(open, () => {
@@ -138,10 +143,31 @@ export default function UploadForm({ semester, onUploaded }: { semester: number;
                 event.target.value = '';
               }}
             />
+            {HAS_CAMERA_APP && (
+              <input
+                ref={camera}
+                type="file"
+                // Opening the camera in the Android app takes exactly "image/*".
+                accept="image/*"
+                capture="environment"
+                hidden
+                aria-label="Take a photo"
+                onChange={(event) => {
+                  // Each photo is a page, after any picked already. A document is replaced.
+                  picked(event.target.files, files.every(isPhoto) ? files : []);
+                  event.target.value = '';
+                }}
+              />
+            )}
             <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
               <Button variant="outlined" onClick={() => picker.current?.click()} disabled={form.busy}>
                 {files.length ? 'Choose again' : 'Choose files'}
               </Button>
+              {HAS_CAMERA_APP && (
+                <Button variant="outlined" startIcon={<CameraIcon />} onClick={() => camera.current?.click()} disabled={form.busy}>
+                  {asPdf ? 'Take another photo' : 'Take a photo'}
+                </Button>
+              )}
               {asPdf && (
                 <Button onClick={() => adder.current?.click()} disabled={form.busy}>Add more photos</Button>
               )}

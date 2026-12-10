@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentSemester, formatSize, matchedInstructors, move, searchCourses, uploadProblem } from './archive';
+import { currentSemester, formatSize, matchedInstructors, move, namedAsPhoto, searchCourses, uploadProblem } from './archive';
 
 const courses = [
   { code: 'M101', formerly: '', name: 'Mathematics I', school: 'SMS', instructors: ['Anil Kumar'], files: 3 },
@@ -89,5 +89,20 @@ describe('currentSemester', () => {
     const on = (month: number) => currentSemester(new Date(2027, month - 1, 15));
     expect([1, 5, 6, 7, 8, 12].map((month) => on(month).sem)).toEqual(['SP', 'SP', 'SU', 'SU', 'FA', 'FA']);
     expect(on(3).year).toBe('2027');
+  });
+});
+
+describe('namedAsPhoto', () => {
+  const file = (name: string, type: string) => new File(['x'], name, { type });
+
+  it('gives a camera photo without an extension one', () => {
+    expect(namedAsPhoto(file('1702034', 'image/jpeg')).name).toBe('1702034.jpg');
+    expect(namedAsPhoto(file('', 'image/png')).name).toBe('photo.png');
+  });
+
+  it('leaves everything else alone', () => {
+    for (const each of [file('page.JPG', 'image/jpeg'), file('notes.pdf', 'application/pdf'), file('shot.heic', 'image/heic')]) {
+      expect(namedAsPhoto(each)).toBe(each);
+    }
   });
 });

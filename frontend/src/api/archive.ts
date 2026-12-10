@@ -144,6 +144,18 @@ export const PHOTO_TYPES = '.jpg,.jpeg,.png,.webp';
 export const isPhoto = (file: { name: string }) =>
   PHOTO_TYPES.split(',').some((ext) => file.name.toLowerCase().endsWith(ext));
 
+const PHOTO_EXTENSIONS: Record<string, string> = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
+
+/**
+ * The file, with a photo's extension if it's a photo whose name lacks one, as a
+ * camera's can. Without it the photo wouldn't become a PDF, and the server would refuse it.
+ */
+export function namedAsPhoto(file: File) {
+  const ext = PHOTO_EXTENSIONS[file.type];
+  if (isPhoto(file) || !ext) return file;
+  return new File([file], `${file.name || 'photo'}${ext}`, { type: file.type, lastModified: file.lastModified });
+}
+
 /**
  * What's wrong with these files as one upload, or ''. Photos become a PDF,
  * shrunk first, so only other files are held to the size limit here.
