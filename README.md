@@ -184,7 +184,7 @@ To release a version:
    ```bash
    n=1
    curl -fL -o downloads/niser-app.apk https://github.com/sdgniser/app/releases/download/apk-$n/niser-app.apk
-   grep -q '^APK_VERSION=' .env || echo 'APK_VERSION=0' >> .env
+   grep -q '^APK_VERSION=' .env || printf '\nAPK_VERSION=0\n' >> .env
    sed -i "s/^APK_VERSION=.*/APK_VERSION=$n/" .env
    docker compose up -d --wait
    ```

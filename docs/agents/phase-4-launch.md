@@ -15,8 +15,9 @@ Every step here touches a live service. Confirm each one with the user.
   - [x] The **Release APK** workflow builds a signed APK numbered by its run, and publishes it as a GitHub release. Release builds were checked locally, signed with the real key.
   - [x] The server serves `downloads/niser-app.apk`, and offers it when `APK_VERSION` is set: the website on **You**, and apps as an update.
   - [x] The key was made on 2026-12-10, in `~/niser-app-signing` on the user's laptop, with a README. Its certificate SHA-256 is `a643fd4c…f2f15e10`.
-  - [ ] **The user:** back up the key folder, and add `SERVER_URL` (`http://10.26.152.71:8080`) and the two key secrets to `sdgniser/app`. The commits must be in `sdgniser/app` too.
-  - [ ] Run the workflow, put the APK on the Pi ([README step 9](../../README.md#9-make-the-android-app)), and install it on a phone.
+  - [x] `SERVER_URL` (`http://10.26.152.71:8080`) and the key secrets are in `sdgniser/app`, as repository secrets. **The user should back up the key folder.**
+  - [x] Release `apk-1` (version code 1) was built on 2026-12-10, checked to be signed with the key, and put on the Pi with `APK_VERSION=1`. The **You** page offers it.
+  - [ ] Install it on a phone and test it, including alerts. Test the update banner with release 2.
 - [ ] **Switch over:** make the old archive read-only, take a fresh dump, run the final import ([how](phase-2-archive.md)), redirect `/arc/` URLs to this app. Then run `recode_courses` and `import_files` again with the reviewed sheets ([how](phase-2-archive.md#recovered-files-and-new-course-codes)). Both add only what's missing. Old `/arc/c/<code>/` links can point at `/archive/<code>`, which still opens a course under its old code. If the leaderboard should start at zero on launch day, finish with `manage.py start_round "<name>"`; the round started when phase 8's migration ran stays viewable.
 - [ ] Keep the old archive intact for a semester as the rollback.
 
