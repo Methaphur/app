@@ -12,6 +12,8 @@ export interface CourseSummary {
   name: string;
   /** The school's abbreviation. */
   school: string;
+  /** Who has taught it, as far as anyone knows. */
+  instructors: string[];
   files: number;
 }
 
@@ -109,13 +111,26 @@ export const reportFile = (id: number, details: ReportDetails) =>
 export const reportComment = (id: number, details: ReportDetails) =>
   api('POST', `archive/comments/${id}/report/`, details);
 
-/** Courses that have every word of the search in their code, old code, name or school. */
+const searchWords = (search: string) => search.toLowerCase().split(/\s+/).filter(Boolean);
+
+/** Courses that have every word of the search in their code, old code, name, school or instructors. */
 export function searchCourses(courses: CourseSummary[], search: string, school: string) {
-  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = searchWords(search);
   return courses.filter((each) => {
-    const text = `${each.code} ${each.formerly} ${each.name} ${each.school}`.toLowerCase();
+    const text = `${each.code} ${each.formerly} ${each.name} ${each.school} ${each.instructors.join(' ')}`.toLowerCase();
     return (!school || each.school === school) && words.every((word) => text.includes(word));
   });
+}
+
+/**
+ * The instructors a search found a course by, when nothing else about the course
+ * matches, so that people can see why it is there.
+ */
+export function matchedInstructors(course: CourseSummary, search: string) {
+  const words = searchWords(search);
+  const rest = `${course.code} ${course.formerly} ${course.name} ${course.school}`.toLowerCase();
+  if (words.length === 0 || words.every((word) => rest.includes(word))) return [];
+  return course.instructors.filter((name) => words.some((word) => name.toLowerCase().includes(word)));
 }
 
 export function formatSize(bytes: number) {

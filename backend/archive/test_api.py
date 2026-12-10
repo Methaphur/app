@@ -59,8 +59,16 @@ class BrowseTests(ArchiveTestCase):
         data = self.request('get', 'courses/').json()
         self.assertEqual(data['schools'], [{'abbr': 'SMS', 'name': 'School of Mathematical Sciences'}])
         self.assertEqual(data['courses'], [
-            {'code': 'M101', 'formerly': '', 'name': 'Mathematics I', 'school': 'SMS', 'files': 1},
+            {'code': 'M101', 'formerly': '', 'name': 'Mathematics I', 'school': 'SMS', 'instructors': ['A Teacher'], 'files': 1},
         ])
+
+    def test_course_list_names_each_instructor_once(self):
+        make_itr(self.course, year='2025', inst='Someone')
+        make_itr(self.course, year='2023', inst='A Teacher ')
+        make_itr(self.course, year='2022', inst='Unknown')
+        make_itr(self.course, year='2021', inst='Hidden', appr=False)
+        [summary] = self.request('get', 'courses/').json()['courses']
+        self.assertEqual(summary['instructors'], ['A Teacher', 'Someone'])
 
     def test_a_renumbered_course_is_found_by_its_old_code_too(self):
         Course.objects.filter(pk=self.course.pk).update(code='MAT101', old_code='M101')

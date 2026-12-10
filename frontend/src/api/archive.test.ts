@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { formatSize, searchCourses } from './archive';
+import { formatSize, matchedInstructors, searchCourses } from './archive';
 
 const courses = [
-  { code: 'M101', formerly: '', name: 'Mathematics I', school: 'SMS', files: 3 },
-  { code: 'PHY101', formerly: 'P101', name: 'Physics I', school: 'SPS', files: 0 },
+  { code: 'M101', formerly: '', name: 'Mathematics I', school: 'SMS', instructors: ['Anil Kumar'], files: 3 },
+  { code: 'PHY101', formerly: 'P101', name: 'Physics I', school: 'SPS', instructors: ['Ritu Sen', 'S. Mishra'], files: 0 },
 ];
 const search = (text: string, school = '') => searchCourses(courses, text, school).map(({ code }) => code);
 
@@ -23,9 +23,26 @@ describe('searchCourses', () => {
     expect(search('physics m101')).toEqual([]);
   });
 
+  it('finds courses by who taught them', () => {
+    expect(search('ritu')).toEqual(['PHY101']);
+    expect(search('kumar math')).toEqual(['M101']);
+  });
+
   it('narrows by school', () => {
     expect(search('', 'SMS')).toEqual(['M101']);
     expect(search('  ')).toEqual(['M101', 'PHY101']);
+  });
+});
+
+describe('matchedInstructors', () => {
+  it('names the instructors a course was found by', () => {
+    expect(matchedInstructors(courses[1], 'mishra')).toEqual(['S. Mishra']);
+    expect(matchedInstructors(courses[0], 'kumar math')).toEqual(['Anil Kumar']);
+  });
+
+  it('names nobody when the course matches without them', () => {
+    expect(matchedInstructors(courses[1], 'physics')).toEqual([]);
+    expect(matchedInstructors(courses[1], '')).toEqual([]);
   });
 });
 

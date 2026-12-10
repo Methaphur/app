@@ -13,7 +13,7 @@ import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { getCourses, searchCourses } from '../../api/archive';
+import { getCourses, matchedInstructors, searchCourses } from '../../api/archive';
 import LoadError from '../../components/LoadError';
 
 export default function ArchivePage() {
@@ -44,7 +44,7 @@ export default function ArchivePage() {
       <TextField
         fullWidth
         type="search"
-        placeholder="Course code or name"
+        placeholder="Course code, name or instructor"
         value={search}
         onChange={(event) => filter(event.target.value, school)}
         slotProps={{
@@ -77,22 +77,27 @@ export default function ArchivePage() {
       {found && found.length > 0 && (
         <Paper variant="outlined">
           <List disablePadding>
-            {found.map(({ code, formerly, name, files }, index) => (
-              <ListItemButton
-                key={code}
-                component={Link}
-                to={`/archive/${encodeURIComponent(code)}`}
-                divider={index < found.length - 1}
-              >
-                <ListItemText
-                  primary={<><strong>{code}</strong> {name}</>}
-                  secondary={[
-                    files === 0 ? 'No files yet' : files === 1 ? '1 file' : `${files} files`,
-                    formerly && `Formerly ${formerly}`,
-                  ].filter(Boolean).join(' · ')}
-                />
-              </ListItemButton>
-            ))}
+            {found.map((course, index) => {
+              const { code, formerly, name, files } = course;
+              const taughtBy = matchedInstructors(course, search);
+              return (
+                <ListItemButton
+                  key={code}
+                  component={Link}
+                  to={`/archive/${encodeURIComponent(code)}`}
+                  divider={index < found.length - 1}
+                >
+                  <ListItemText
+                    primary={<><strong>{code}</strong> {name}</>}
+                    secondary={[
+                      files === 0 ? 'No files yet' : files === 1 ? '1 file' : `${files} files`,
+                      formerly && `Formerly ${formerly}`,
+                      taughtBy.length > 0 && `Taught by ${taughtBy.join(', ')}`,
+                    ].filter(Boolean).join(' · ')}
+                  />
+                </ListItemButton>
+              );
+            })}
           </List>
         </Paper>
       )}

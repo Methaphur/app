@@ -94,12 +94,17 @@ def describe_file(item):
     }
 
 
+def known_instructor(inst):
+    """The instructor, or '' if nobody knows. The bulk import wrote "Unknown" then."""
+    inst = inst.strip()
+    return '' if inst.lower() == 'unknown' else inst
+
+
 def describe_itr(itr):
     return {
         'id': itr.pk,
         'label': itr.label,
-        # The bulk import wrote "Unknown" when it was.
-        'instructor': '' if itr.inst.strip().lower() == 'unknown' else itr.inst,
+        'instructor': known_instructor(itr.inst),
         'files': [describe_file(item) for item in itr.item_set.all()],
     }
 
@@ -114,10 +119,19 @@ class CourseList(ArchiveView):
             .annotate(files=Count('itr__item', filter=Q(itr__appr=True)))
             .order_by('code')
         )
+        # So that a course can be found by who taught it.
+        instructors = {}
+        for course, inst in visible_itrs().order_by('inst').values_list('course_id', 'inst').distinct():
+            inst = known_instructor(inst)
+            if inst and inst not in instructors.setdefault(course, []):
+                instructors[course].append(inst)
         return Response({
             'schools': list(School.objects.order_by('name').values('abbr', 'name')),
             'courses': [
-                {'code': c.code, 'formerly': c.old_code, 'name': c.name, 'school': c.school.abbr, 'files': c.files}
+                {
+                    'code': c.code, 'formerly': c.old_code, 'name': c.name, 'school': c.school.abbr,
+                    'instructors': instructors.get(c.pk, []), 'files': c.files,
+                }
                 for c in courses
             ],
         })
