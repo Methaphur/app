@@ -137,7 +137,7 @@ Django 5.2 with Django REST Framework, in [`backend/`](../backend). Every app's 
 | [`clubs`](../backend/clubs) | `/api/events/` | Clubs, venues, periods (exams, holidays), events, series, interest, clashes, `.ics` calendars |
 | [`notifications`](../backend/notifications) | `/api/notifications/` | Notifications, preferences, following listings, phone alerts |
 
-The Django admin at `/admin/` is the moderation tool. It's where courses and semesters are approved, and where clubs, venues, periods and staff are managed.
+The Django admin at `/admin/` is the moderation tool. It's where courses and semesters are fixed or hidden (people add them, and they appear at once), and where clubs, venues, periods and staff are managed.
 
 ### How the apps depend on each other
 
@@ -266,13 +266,13 @@ erDiagram
     Course {
         string code
         string name
-        bool appr "shown once approved"
+        bool appr "hidden when unticked"
     }
     Itr {
         string sem "semester"
         string year
         string inst "instructor"
-        bool appr "shown once approved"
+        bool appr "hidden when unticked"
     }
     ArchiveItem {
         file fl "the file"
@@ -588,7 +588,7 @@ flowchart LR
 | Faked IPs to dodge rate limits | nginx overwrites `X-Forwarded-For`. DRF trusts exactly one proxy |
 | A stolen device token | Can only read alerts. It's deleted with its login |
 | Other apps opening pages in ours | Alert paths are checked against an allow-list |
-| Unapproved archive content | Hidden from the API and from downloads until a moderator approves it |
+| Wrong or unwanted archive content | New courses and semesters appear at once, and moderators are emailed. Unticking Appr hides one, with its files, from the API and from downloads |
 | Secrets | Only in `.env` (mode 600), never in the image. Django refuses to start without `DJANGO_SECRET_KEY` unless `DEBUG` is on |
 
 ---

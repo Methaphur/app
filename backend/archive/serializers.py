@@ -26,7 +26,7 @@ class CourseSerializer(serializers.ModelSerializer):
         if existing:
             raise serializers.ValidationError(
                 'That course is already here.' if existing.appr
-                else 'Someone has already suggested that course.'
+                else 'That course is waiting for a moderator.'
             )
         return code.upper()
 
@@ -48,7 +48,7 @@ class ItrSerializer(serializers.Serializer):
         if existing:
             raise serializers.ValidationError(
                 'That semester is already here.' if existing.appr
-                else 'Someone has already suggested that semester.'
+                else 'That semester is waiting for a moderator.'
             )
         return data
 

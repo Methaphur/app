@@ -112,11 +112,13 @@ export function markOpened(file: number) {
   api('POST', `archive/files/${file}/opened/`).catch(() => {});
 }
 
-export const suggestCourse = (details: { code: string; name: string; school: string }) =>
-  api('POST', 'archive/courses/', details);
+/** Adds a course, which appears at once. */
+export const addCourse = (details: { code: string; name: string; school: string }) =>
+  api<{ code: string }>('POST', 'archive/courses/', details);
 
-export const suggestSemester = (code: string, details: { sem: string; year: string; instructor: string }) =>
-  api('POST', `${course(code)}semesters/`, details);
+/** Adds a semester of a course, which appears at once. */
+export const addSemester = (code: string, details: { sem: string; year: string; instructor: string }) =>
+  api<{ id: number }>('POST', `${course(code)}semesters/`, details);
 
 export function uploadFile(
   semester: number,

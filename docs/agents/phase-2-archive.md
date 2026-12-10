@@ -5,7 +5,7 @@
 ## Tasks
 
 - [x] **API and pages:** School → Course → Semester (`Itr`) → Files, with search, upload, comments and reports.
-- [x] **Approval:** new courses and semesters need an admin. Uploaded files appear at once and can be reported, as in `arc`.
+- [x] **Approval:** new courses and semesters needed an admin until 2026-12-10. Since then, at the user's request, they appear at once, like files. Moderators get an email about each, and can fix one or hide it by unticking Appr in the admin. Suggestions made before then still wait there. Files can be reported, as in `arc`.
 - [x] **Upload safety:** allow only document and image types, with a size limit. Login tokens are readable by scripts on this origin, so an uploaded HTML or SVG file must never render in the app. nginx sends everything but PDFs and images as a download.
 - [x] `Course`, `Itr` and `Report` email the admins inside `save()`, on every save while unapproved. Move that out, so that an SMTP failure can't break a request.
 - [x] **`manage.py import_arc`** (below).
@@ -90,5 +90,5 @@ docker compose run --rm -v ~/arc-data/recovery:/sheets:ro -v ~/Downloads/SDG_NIS
 
 - [ ] An old account logs in with its old password. Tested with a made-up account; needs a real person.
 - [ ] Files open from the APK on a real phone.
-- [ ] `MODERATOR_EMAILS` in `.env`, so that someone hears about reports and suggestions.
+- [ ] `MODERATOR_EMAILS` in `.env`, so that someone hears about reports and new courses and semesters.
 - [ ] Review the two recovery sheets. The 279 unconfirmed files (153 of them low confidence) and the course codes are live, so fix a wrong one by hand in the admin; re-running won't move or undo anything. Place the 25 rows with no course, then run `import_files` again.

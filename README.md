@@ -81,7 +81,7 @@ nano .env
 | `EMAIL_HOST_USER` | The email account's address |
 | `EMAIL_HOST_PASSWORD` | Its password. For a Google account, make an [app password](https://support.google.com/accounts/answer/185833) and type it without spaces. Put single quotes around a password that has symbols in it. |
 | `EMAIL_FROM` | Leave empty, unless emails should come from a different address |
-| `MODERATOR_EMAILS` | Who to email about reports and suggested courses, separated by commas |
+| `MODERATOR_EMAILS` | Who to email about reports and new courses and semesters, separated by commas |
 
 To try the app before you have an email account, leave the email settings empty. Signup codes then appear in `docker compose logs backend`.
 
@@ -114,7 +114,7 @@ If nothing arrives, look in the spam folder. If the command shows an error, corr
 In the admin site:
 
 1. **Add the schools**, under **Schools**. Each needs a name and an abbreviation of up to 5 letters, such as `SPS`. Without a school, nobody can add courses to the archive.
-2. **Add the courses**, under **Courses**. Tick **Appr**, or they stay hidden. Students can also suggest courses and semesters, which appear once you tick **Appr** under **Courses** or **Itrs**.
+2. **Add the courses**, under **Courses**. Tick **Appr**, or they stay hidden. Students can also add courses and semesters, which appear at once. To hide one, untick **Appr** under **Courses** or **Itrs**.
 3. **Check the choices for listings**, under **Listing types**, **Conditions** and **Locations**. They're already filled in.
 4. **Add the clubs and venues**, under **Clubs** and **Venues**. Students must sign up before you can make them a club's managers, who post its events. Add exam weeks and holidays under **Periods**, so that they show on the calendar.
 5. **Choose moderators.** Once they've signed up in the app, find them under **Users**, tick **Staff status**, and add them to a group that holds the permissions they need, such as **Moderators**. Don't give moderators permission to change users: the user form includes **Superuser status**, so they could make themselves full admins.

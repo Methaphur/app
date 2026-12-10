@@ -1,8 +1,9 @@
 """
 The archive. Anyone can browse and download; contributing needs an account.
 
-New courses and semesters wait for a moderator, so that typos don't become
-permanent. Files appear at once and can be reported.
+New courses, semesters and files appear at once. Moderators hear about new
+courses and semesters, and can fix one or hide it by unticking Appr in the admin.
+Files can be reported.
 """
 
 import re
@@ -151,12 +152,12 @@ class CourseList(ArchiveView):
         })
 
     def post(self, request):
-        course = self.validated(CourseSerializer).save(op=request.user.profile)
-        notify_moderators('A course is waiting for approval', (
-            f'{request.user} suggested {course}.\n\n'
-            'Approve or delete it in the admin site, under Courses.\n'
+        course = self.validated(CourseSerializer).save(op=request.user.profile, appr=True)
+        notify_moderators('A course was added to the archive', (
+            f'{request.user} added {course}.\n\n'
+            'It is shown already. To fix it, or to hide it by unticking Appr, see Courses in the admin site.\n'
         ))
-        return Response(status=204)
+        return Response({'code': course.code}, status=201)
 
 
 class CourseDetail(ArchiveView):
@@ -254,15 +255,15 @@ class ItrList(ArchiveView):
             with transaction.atomic():
                 itr = Itr.objects.create(
                     course=course, op=request.user,
-                    sem=data['sem'], year=data['year'], inst=data['instructor'],
+                    sem=data['sem'], year=data['year'], inst=data['instructor'], appr=True,
                 )
         except IntegrityError:
-            return Response({'detail': 'Someone has already suggested that semester.'}, status=400)
-        notify_moderators('A semester is waiting for approval', (
-            f'{request.user} suggested {itr}.\n\n'
-            'Approve or delete it in the admin site, under Itrs.\n'
+            return Response({'detail': 'That semester is already here.'}, status=400)
+        notify_moderators('A semester was added to the archive', (
+            f'{request.user} added {itr}.\n\n'
+            'It is shown already. To fix it, or to hide it by unticking Appr, see Itrs in the admin site.\n'
         ))
-        return Response(status=204)
+        return Response({'id': itr.pk}, status=201)
 
 
 class FileList(ArchiveView):

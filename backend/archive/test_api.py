@@ -85,7 +85,7 @@ class BrowseTests(ArchiveTestCase):
                 data = self.request('get', f'courses/{code}/').json()
                 self.assertEqual((data['code'], data['formerly']), ('MAT101', 'M101'))
         data = {'sem': 'SP', 'year': 2025, 'instructor': 'Someone'}
-        self.assertEqual(self.request('post', 'courses/m101/semesters/', data, self.user).status_code, 204)
+        self.assertEqual(self.request('post', 'courses/m101/semesters/', data, self.user).status_code, 201)
         self.assertTrue(Itr.objects.filter(course=self.course, sem='SP', year='2025').exists())
 
     def test_a_new_code_wins_over_an_old_one(self):
@@ -211,15 +211,22 @@ class UploadTests(ArchiveTestCase):
             self.assertEqual(self.request('get', 'courses/', user=self.user).status_code, 200)
 
 
-class SuggestTests(ArchiveTestCase):
-    def test_course_waits_for_approval(self):
+class AddTests(ArchiveTestCase):
+    def test_course_appears_at_once(self):
         data = {'code': 'cse421', 'name': 'Machine Learning', 'school': 'SMS'}
         self.assertEqual(self.request('post', 'courses/', data).status_code, 401)
-        self.assertEqual(self.request('post', 'courses/', data, self.user).status_code, 204)
+        response = self.request('post', 'courses/', data, self.user)
+        self.assertEqual((response.status_code, response.json()), (201, {'code': 'CSE421'}))
         course = Course.objects.get(code='CSE421')
-        self.assertEqual((course.appr, course.op), (False, self.user.profile))
+        self.assertEqual((course.appr, course.op), (True, self.user.profile))
+        self.assertIn('CSE421', [each['code'] for each in self.request('get', 'courses/').json()['courses']])
         self.assertEqual(mail.outbox[0].to, ['mod@niser.ac.in'])
-        self.assertIn('already suggested', self.request('post', 'courses/', data, self.user).json()['code'][0])
+        self.assertIn('already here', self.request('post', 'courses/', data, self.user).json()['code'][0])
+
+    def test_a_hidden_course_cannot_be_added_again(self):
+        make_course('M102', appr=False)
+        data = {'code': 'M102', 'name': 'Mathematics II', 'school': 'SMS'}
+        self.assertIn('waiting for a moderator', self.request('post', 'courses/', data, self.user).json()['code'][0])
 
     def test_cannot_suggest_a_course_under_its_old_code(self):
         Course.objects.filter(pk=self.course.pk).update(code='MAT101', old_code='M101')
@@ -232,19 +239,24 @@ class SuggestTests(ArchiveTestCase):
             with self.subTest(data):
                 self.assertIn(field, self.request('post', 'courses/', data, self.user).json())
 
-    def test_cannot_approve_your_own_suggestion(self):
-        data = {'code': 'M102', 'name': 'Mathematics II', 'school': 'SMS', 'appr': True}
+    def test_cannot_hide_your_own_course(self):
+        data = {'code': 'M102', 'name': 'Mathematics II', 'school': 'SMS', 'appr': False}
         self.request('post', 'courses/', data, self.user)
-        self.assertFalse(Course.objects.get(code='M102').appr)
+        self.assertTrue(Course.objects.get(code='M102').appr)
 
-    def test_semester_waits_for_approval(self):
+    def test_semester_appears_at_once(self):
         data = {'sem': 'SP', 'year': 2025, 'instructor': 'A Teacher'}
         self.assertEqual(self.request('post', 'courses/M101/semesters/', data).status_code, 401)
-        self.assertEqual(self.request('post', 'courses/M101/semesters/', data, self.user).status_code, 204)
+        response = self.request('post', 'courses/M101/semesters/', data, self.user)
+        self.assertEqual(response.status_code, 201)
         itr = Itr.objects.get(sem='SP', year='2025')
-        self.assertEqual((itr.appr, itr.op, itr.inst), (False, self.user, 'A Teacher'))
+        self.assertEqual(response.json(), {'id': itr.pk})
+        self.assertEqual((itr.appr, itr.op, itr.inst), (True, self.user, 'A Teacher'))
+        self.assertIn(itr.pk, [each['id'] for each in self.request('get', 'courses/M101/').json()['semesters']])
         self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(self.request('post', 'courses/M101/semesters/', data, self.user).status_code, 400)
+        response = self.request('post', 'courses/M101/semesters/', data, self.user)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('already here', str(response.json()))
 
     def test_semester_mistakes(self):
         for field, value in (('year', 1999), ('year', 3000), ('year', 'x'), ('sem', 'XX'), ('instructor', '')):
@@ -252,10 +264,10 @@ class SuggestTests(ArchiveTestCase):
             with self.subTest(data):
                 self.assertIn(field, self.request('post', 'courses/M101/semesters/', data, self.user).json())
 
-    def test_mail_server_failure_does_not_lose_the_suggestion(self):
+    def test_mail_server_failure_does_not_lose_the_course(self):
         data = {'code': 'M102', 'name': 'Mathematics II', 'school': 'SMS'}
         with patch('app.notify.mail_managers', side_effect=SMTPException), self.assertLogs('app.notify'):
-            self.assertEqual(self.request('post', 'courses/', data, self.user).status_code, 204)
+            self.assertEqual(self.request('post', 'courses/', data, self.user).status_code, 201)
         self.assertTrue(Course.objects.filter(code='M102').exists())
 
 
