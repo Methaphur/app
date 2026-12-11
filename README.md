@@ -213,6 +213,14 @@ Run these from the app's folder.
 > [!CAUTION]
 > `docker compose down -v` permanently deletes every account, post and uploaded file.
 
+### See how many people use it
+
+In the admin site, under **App → Usage counts**. Only superusers can see it, and nobody can change it.
+
+Each row is how many phones and browsers opened the app, or one of its sections, in a day, a week or a month. It also shows whether they used the website or the Android app, and which build of the app. Each phone or browser counts itself once a period, so the counts are numbers of people, near enough. Clearing a browser's data, or using two browsers, counts someone twice.
+
+Nothing else is kept: not who they are, their address, their device, or what they opened. The report doesn't carry the login. The mess menu is counted too, though it doesn't come from the server.
+
 ### Restore a backup
 
 On a new server, do steps 1 to 3 first, and copy the backups into `~/niser-backups`. On an existing one, **this replaces everything in the database**.
