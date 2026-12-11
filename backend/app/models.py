@@ -201,3 +201,42 @@ def delete_photo(sender, instance, **kwargs):
     if isinstance(instance, Post) and instance.photo:
         photo = instance.photo
         transaction.on_commit(lambda: photo.storage.delete(photo.name))
+
+
+class Usage(models.Model):
+    """
+    How many phones and browsers opened the app, or one of its sections, in a day,
+    week or month. Each counts itself once a period, so these are numbers of people,
+    near enough. Who they are is never kept: not their account, address or device.
+    """
+
+    PERIODS = [('day', 'Day'), ('week', 'Week'), ('month', 'Month')]
+    SECTIONS = [
+        ('app', 'Any part of the app'),
+        ('mess', 'Mess menu'),
+        ('archive', 'Archive'),
+        ('lnf', 'Lost & Found'),
+        ('listings', 'Listings'),
+        ('careers', 'Careers'),
+        ('events', 'Events'),
+        ('notifications', 'Notifications'),
+        ('more', 'You'),
+    ]
+    PLATFORMS = [('web', 'Website'), ('android', 'Android app')]
+
+    period = models.CharField(max_length=8, choices=PERIODS)
+    start = models.DateField(help_text='The day, its Monday, or the 1st of the month.')
+    section = models.CharField(max_length=16, choices=SECTIONS)
+    platform = models.CharField(max_length=8, choices=PLATFORMS)
+    version = models.CharField(max_length=16, blank=True, default='', help_text="The Android app's build.")
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = 'usage count'
+        ordering = ['-start', 'period', 'section', 'platform', 'version']
+        constraints = [models.UniqueConstraint(
+            fields=['period', 'start', 'section', 'platform', 'version'], name='one_usage_row',
+        )]
+
+    def __str__(self):
+        return f'{self.get_section_display()}, {self.period} of {self.start}'

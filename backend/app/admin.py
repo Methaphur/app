@@ -4,7 +4,7 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import BaseUserCreationForm
 from django.utils.html import format_html
 
-from .models import Batch, Course, Profile, School, User
+from .models import Batch, Course, Profile, School, Usage, User
 
 
 class UserCreationForm(BaseUserCreationForm):
@@ -50,6 +50,30 @@ class ProfileAdmin(admin.ModelAdmin):
 
 
 admin.site.register([School, Batch])
+
+
+@admin.register(Usage)
+class UsageAdmin(admin.ModelAdmin):
+    """How many people used the app: only superusers may see it, and nobody may change it."""
+
+    list_display = ('start', 'period', 'section', 'platform', 'version', 'count')
+    list_filter = ('period', 'section', 'platform', 'version')
+    date_hierarchy = 'start'
+
+    def has_module_permission(self, request):
+        return request.user.is_active and request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return self.has_module_permission(request)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 class PostAdmin(admin.ModelAdmin):

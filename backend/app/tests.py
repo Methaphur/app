@@ -21,7 +21,7 @@ class UserTests(TestCase):
         admin = User.objects.create_superuser('admin@niser.ac.in', 'a-good-password', name='Admin')
         self.client.force_login(admin)
         for page in ('', 'app/user/', 'app/user/add/', f'app/user/{admin.pk}/change/',
-                     'app/course/', 'app/profile/', 'app/school/', 'app/batch/'):
+                     'app/course/', 'app/profile/', 'app/school/', 'app/batch/', 'app/usage/'):
             with self.subTest(page):
                 self.assertEqual(self.client.get(f'/admin/{page}').status_code, 200)
 
